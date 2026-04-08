@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agent Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rose:          #FF385C;
+    --rose-hover:    #e0294e;
+    --rose-light:    #FFE4E9;
+    --rose-30:       rgba(255,56,92,0.30);
+    --rose-glow:     0 4px 14px rgba(255,56,92,0.35);
+    --teal:          #008489;
+    --green:         #008A05;
+    --amber:         #E07912;
+    --crimson:       #C13515;
+    --dark:          #222222;
+    --body:          #484848;
+    --muted:         #717171;
+    --placeholder:   #B0B0B0;
+    --border:        #DDDDDD;
+    --surface-alt:   #F7F7F7;
+    --light:         #F0F0F0;
+    --page:          #FFFFFF;
+    --shadow-subtle: 0 1px 2px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.05);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  html, body { width: 100%; height: 100%; background: var(--page); overflow: hidden; color: var(--body); }
+
+  .app { display: flex; flex-direction: column; height: 100vh; background: var(--page); overflow: hidden; }
+
+  /* ── Topbar ──────────────────────────────────────────────────── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+
+  .brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+
+  .brand-icon {
+    width: 26px; height: 26px; background: var(--rose); border-radius: 9px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; box-shadow: var(--rose-glow);
+  }
+  .brand-icon svg { width: 13px; height: 13px; }
+  .brand-name { font-size: 12px; font-weight: 700; color: var(--dark); line-height: 1.2; white-space: nowrap; }
+  .brand-sub  { font-size: 9px; font-weight: 500; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+
+  .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  /* ── Language selector ────────────────────────────────────────── */
+  .lang-wrap { position: relative; display: flex; align-items: center; }
+
+  .lang-select {
+    appearance: none; -webkit-appearance: none;
+    background: var(--surface-alt); border: 1px solid var(--border);
+    border-radius: 100px; padding: 4px 22px 4px 8px;
+    font-family: inherit; font-size: 11px; font-weight: 600; color: var(--body);
+    cursor: pointer; outline: none; transition: border-color 0.2s, background 0.2s;
+    line-height: 1;
+  }
+  .lang-select:hover  { border-color: var(--dark); background: var(--page); }
+  .lang-select:focus  { border-color: var(--rose-30); }
+
+  /* Custom chevron */
+  .lang-chevron {
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+    pointer-events: none; color: var(--muted); font-size: 8px; line-height: 1;
+  }
+
+  /* ── Status badge ─────────────────────────────────────────────── */
+  .status-badge {
+    display: flex; align-items: center; gap: 4px; padding: 4px 9px;
+    border-radius: 100px; background: var(--surface-alt); border: 1px solid var(--border);
+    font-size: 10px; font-weight: 600; color: var(--muted); transition: all 0.2s; white-space: nowrap;
+  }
+  .status-badge.connected  { background: #F0FAF4; border-color: #A3D9B1; color: var(--green); }
+  .status-badge.error      { background: #FEF0EF; border-color: #F5C0BB; color: var(--crimson); }
+  .status-badge.connecting { background: #FFF5E6; border-color: #FBDCA8; color: var(--amber); }
+
+  .status-dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--placeholder);
+    transition: background 0.3s; flex-shrink: 0;
+  }
+  .status-badge.connected  .status-dot { background: var(--green); }
+  .status-badge.error      .status-dot { background: var(--crimson); }
+  .status-badge.connecting .status-dot { background: var(--amber); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── Connection card ─────────────────────────────────────────── */
+  .conn-area { padding: 8px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; display: flex; flex-direction: column; gap: 5px; }
+
+  .conn-row {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface-alt); border: 1px solid var(--border);
+    border-radius: 16px; padding: 6px 9px; transition: border-color 0.2s;
+  }
+  .conn-row:focus-within { border-color: var(--rose-30); }
+
+  .row-icon { font-size: 12px; flex-shrink: 0; }
+
+  .conn-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-family: 'SF Mono','Fira Code',monospace; font-size: 10px; color: var(--body); min-width: 0;
+  }
+  .conn-input::placeholder { color: var(--placeholder); }
+
+  .pill-btn {
+    padding: 4px 10px; border-radius: 100px; border: none; cursor: pointer;
+    font-size: 10px; font-weight: 600; font-family: inherit; transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+  }
+  .pill-btn.primary { background: var(--rose); color: #fff; box-shadow: var(--rose-glow); }
+  .pill-btn.primary:hover { background: var(--rose-hover); }
+  .pill-btn.secondary { background: var(--page); color: var(--dark); border: 1px solid var(--border); }
+  .pill-btn.secondary:hover { background: var(--surface-alt); }
+  .pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Scroll area ─────────────────────────────────────────────── */
+  .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .scroll-area::-webkit-scrollbar { width: 4px; }
+  .scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .section-label { font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+
+  /* ── Skill card ──────────────────────────────────────────────── */
+  .skill-card { background: var(--page); border: 1px solid var(--border); border-radius: 24px; padding: 10px 12px; transition: border-color 0.2s, box-shadow 0.2s; }
+  .skill-card:hover { border-color: #B0B0B0; box-shadow: 0 2px 8px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04); }
+
+  .group-header { display: flex; align-items: center; gap: 5px; margin-bottom: 7px; }
+  .group-emoji  { font-size: 12px; line-height: 1; }
+  .group-label  { font-size: 11px; font-weight: 700; color: var(--dark); }
+
+  /* ── Chips ───────────────────────────────────────────────────── */
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 5px 10px; background: var(--surface-alt); border: 1px solid var(--border);
+    border-radius: 100px; cursor: pointer; font-size: 11px; font-weight: 500;
+    color: var(--body); font-family: inherit; transition: all 0.2s; white-space: nowrap; user-select: none; line-height: 1;
+  }
+  .chip:hover  { background: var(--page); border-color: var(--dark); color: var(--dark); box-shadow: var(--shadow-subtle); }
+  .chip.active { background: var(--rose-light); border-color: var(--rose); color: var(--rose); font-weight: 600; }
+  .chip:active { transform: scale(0.97); }
+
+  /* ── Prompt card ─────────────────────────────────────────────── */
+  .prompt-card {
+    background: var(--page); border: 1px solid var(--border); border-radius: 24px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .prompt-card:focus-within { border-color: var(--rose-30); box-shadow: var(--shadow-subtle); }
+
+  .prompt-header { display: flex; align-items: center; justify-content: space-between; }
+
+  .clear-btn {
+    background: none; border: none; cursor: pointer; font-size: 10px; font-weight: 500;
+    color: var(--placeholder); font-family: inherit; padding: 2px 5px; border-radius: 100px; transition: all 0.15s;
+  }
+  .clear-btn:hover { color: var(--muted); background: var(--surface-alt); }
+
+  textarea {
+    width: 100%; min-height: 78px; max-height: 140px; background: transparent; border: none; outline: none;
+    color: var(--dark); font-size: 12px; font-weight: 400; font-family: inherit; line-height: 1.6; padding: 0; resize: vertical;
+  }
+  textarea::placeholder { color: var(--placeholder); }
+
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-4px)} 40%,80%{transform:translateX(4px)} }
+  .prompt-card.shake { animation: shake 0.35s ease; border-color: var(--rose); }
+
+  /* ── Footer ──────────────────────────────────────────────────── */
+  .footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px 10px; border-top: 1px solid var(--border); background: var(--page); flex-shrink: 0;
+  }
+
+  .client-id-label {
+    font-size: 10px; font-weight: 500; color: var(--placeholder);
+    font-family: 'SF Mono','Fira Code',monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;
+  }
+  .client-id-label.connected { color: var(--green); }
+
+  .run-btn {
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 0 20px; height: 36px; background: var(--rose);
+    border: none; border-radius: 100px; color: #fff; font-size: 12px; font-weight: 600;
+    font-family: inherit; cursor: pointer; white-space: nowrap; transition: all 0.2s; box-shadow: var(--rose-glow); flex-shrink: 0;
+  }
+  .run-btn:hover  { background: var(--rose-hover); }
+  .run-btn:active { transform: scale(0.97); }
+  .run-btn:disabled { background: var(--light); color: var(--placeholder); box-shadow: none; cursor: not-allowed; transform: none; }
+
+  .hint { font-size: 10px; color: var(--placeholder); text-align: center; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Topbar ────────────────────────────────────────────────── -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="5" height="5" rx="1.5" fill="white"/>
+          <rect x="8" y="1" width="5" height="5" rx="1.5" fill="white" opacity="0.7"/>
+          <rect x="1" y="8" width="5" height="5" rx="1.5" fill="white" opacity="0.7"/>
+          <rect x="8" y="8" width="5" height="5" rx="1.5" fill="white" opacity="0.4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Agent Command Center</div>
+        <div class="brand-sub" id="t-brandSub">Cursor × Figma MCP</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <!-- Language selector -->
+      <div class="lang-wrap">
+        <select class="lang-select" id="langSelect" onchange="handleLangChange(this.value)" title="Language / 言語 / 언어 / 语言"></select>
+        <span class="lang-chevron">▾</span>
+      </div>
+      <!-- Status badge -->
+      <div class="status-badge" id="statusBadge">
+        <span class="status-dot"></span>
+        <span id="statusLabel">Offline</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Connection + Channel ──────────────────────────────────── -->
+  <div class="conn-area">
+    <div class="conn-row">
+      <span class="row-icon">⚡</span>
+      <input class="conn-input" id="wsUrl" type="text" value="ws://localhost:3055" spellcheck="false" />
+      <button class="pill-btn primary" id="connectBtn" onclick="handleConnect()" data-i18n="connectBtn">Connect</button>
+      <button class="pill-btn secondary" id="disconnectBtn" onclick="handleDisconnect()" style="display:none" data-i18n="disconnectBtn">Disconnect</button>
+    </div>
+    <div class="conn-row" id="channelRow" style="opacity:0.45;pointer-events:none;">
+      <span class="row-icon">📡</span>
+      <input class="conn-input" id="channelInput" type="text" spellcheck="false" data-i18n-ph="channelPH" />
+      <button class="pill-btn secondary" id="joinBtn" onclick="handleJoinChannel()" data-i18n="joinBtn">Join</button>
+    </div>
+  </div>
+
+  <!-- ── Skills + Prompt ───────────────────────────────────────── -->
+  <div class="scroll-area">
+    <div class="section-label" id="t-sectionSkills">MCP Tools</div>
+    <div id="skillsContainer"><!-- rendered by JS --></div>
+    <div class="section-label" id="t-sectionPrompt" style="margin-top:2px;">Prompt</div>
+    <div class="prompt-card" id="promptCard">
+      <div class="prompt-header">
+        <span class="section-label" id="t-promptLabel">Instructions</span>
+        <button class="clear-btn" onclick="clearPrompt()" id="t-clearBtn">Clear ✕</button>
+      </div>
+      <textarea id="promptInput" spellcheck="false"></textarea>
+    </div>
+    <p class="hint" id="t-hint">⌘ Enter to run · click any chip to pre-fill</p>
+  </div>
+
+  <!-- ── Footer ────────────────────────────────────────────────── -->
+  <div class="footer">
+    <span class="client-id-label" id="clientIdLabel" data-i18n="notConnected">Not connected</span>
+    <button class="run-btn" onclick="runSkill()">
+      <span id="t-runBtn">Run Skill</span> →
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  i18n — translations for all UI text + all 35 skill prompts
+// ════════════════════════════════════════════════════════════════
+
+const LANGS = {
+
+  // ── English ────────────────────────────────────────────────────
+  en: {
+    meta: { name: 'English', flag: '🇺🇸', nativeName: 'English' },
+    ui: {
+      brandSub: 'Cursor × Figma MCP · grab/cursor-talk-to-figma-mcp',
+      sectionSkills: 'MCP Tools — All 35+ commands',
+      sectionPrompt: 'Prompt',
+      promptLabel: 'Instructions for Cursor Agent',
+      clearBtn: 'Clear ✕',
+      runBtn: 'Run Skill',
+      notConnected: 'Not connected',
+      placeholder: 'Click a skill chip above to load a template, then refine the details…\n\n⌘ Enter to run.',
+      hint: '⌘ Enter to run  ·  click any chip to pre-fill',
+      channelPH: 'channel name (e.g. figma-dev)',
+      joinBtn: 'Join',
+      connectBtn: 'Connect',
+      disconnectBtn: 'Disconnect',
+      connectingBtn: 'Connecting…',
+      offline: 'Offline', live: 'Live', error: 'Error', connecting: 'Connecting…',
+    },
+    groups: {
+      document: 'Document & Selection', annotations: 'Annotations',
+      prototyping: 'Prototyping & Connections', create: 'Create Elements',
+      text: 'Text Content', layout: 'Auto Layout & Spacing', styling: 'Styling',
+      org: 'Layout & Organization', components: 'Components & Styles', export: 'Export',
+    },
+    skills: {
+      getDocInfo:       ['ℹ️ Get Doc Info',        'Call get_document_info to return the current Figma document name, total page count, and the name of the active page.'],
+      getSelection:     ['🖱️ Get Selection',        'Call get_selection to return all currently selected nodes — their IDs, names, and types.'],
+      readDesign:       ['🔎 Read My Design',        'Call read_my_design to get detailed node information about the current selection without any extra parameters.'],
+      getNodeInfo:      ['🗂️ Get Node Info',         'Call get_node_info for node ID: [NODE_ID] and return its full properties.'],
+      getNodesInfo:     ['📋 Get Nodes Info',        'Call get_nodes_info for node IDs: [NODE_ID_1, NODE_ID_2] and return their properties.'],
+      focusNode:        ['🎯 Focus Node',            'Call set_focus on node ID: [NODE_ID] — select it and scroll the viewport to show it.'],
+      setSelection:     ['✅ Set Selection',         'Call set_selections with node IDs: [NODE_ID_1, NODE_ID_2] — select all and scroll viewport.'],
+      getAnnotations:   ['📖 Get Annotations',       'Call get_annotations to retrieve all annotations in the current document.'],
+      setAnnotation:    ['📌 Set Annotation',        'Call set_annotation on the selected node with label: "Describe the component purpose and behaviour here." Markdown supported.'],
+      batchAnnotations: ['📌📌 Batch Annotations',  'Call set_multiple_annotations to batch-create annotations. Provide an array of {nodeId, label} pairs.'],
+      scanNodeTypes:    ['🔍 Scan Node Types',       'Call scan_nodes_by_types looking for types: [TEXT, FRAME, COMPONENT] in the current selection.'],
+      getReactions:     ['⚡ Get Reactions',          'Call get_reactions to extract all prototype reactions from the selected nodes with visual highlight.'],
+      setConnectorStyle:['🎨 Set Connector Style',   'Call set_default_connector using the currently copied FigJam connector as the default style.'],
+      createConnections:['➡️ Create Connections',    'Call create_connections to generate FigJam connector lines based on the current prototype flows.'],
+      createRect:       ['⬜ Rectangle',              'Call create_rectangle: width 200, height 100, x 100, y 100, fill #FF385C, name "New Rectangle".'],
+      createFrame:      ['🖼️ Frame',                 'Call create_frame: width 375, height 812, x 0, y 0, name "Mobile Frame". Standard mobile viewport.'],
+      createText:       ['T Text Node',              'Call create_text: content "Hello, World!", fontSize 16, fontWeight 600, color #222222, x 50, y 50.'],
+      scanTextNodes:    ['🔍 Scan Text Nodes',        'Call scan_text_nodes on the current selection to find all text nodes. Use chunking if the design is large.'],
+      setTextContent:   ['📝 Set Text Content',       'Call set_text_content on node ID: [NODE_ID] and set its text to: "New content here".'],
+      batchTextUpdate:  ['📝📝 Batch Text Update',    'Call set_multiple_text_contents: [{nodeId: "[ID1]", text: "Text 1"}, {nodeId: "[ID2]", text: "Text 2"}].'],
+      layoutMode:       ['⚙️ Layout Mode',            'Call set_layout_mode on the selected frame: mode HORIZONTAL, wrap WRAP.'],
+      setPadding:       ['↔️ Set Padding',            'Call set_padding on the selected auto-layout frame: top 16, right 24, bottom 16, left 24.'],
+      axisAlign:        ['⬛ Axis Align',             'Call set_axis_align on the selected frame: primaryAxis CENTER, counterAxis CENTER.'],
+      layoutSizing:     ['📏 Layout Sizing',          'Call set_layout_sizing on the selected frame: horizontal HUG, vertical FIXED.'],
+      itemSpacing:      ['↕️ Item Spacing',           'Call set_item_spacing on the selected auto-layout frame — gap between children: 12.'],
+      fillColor:        ['🪣 Fill Color',             'Call set_fill_color on the selected node: r 1, g 0.22, b 0.36, a 1 (i.e. #FF385C rose).'],
+      strokeColor:      ['🖊️ Stroke Color',           'Call set_stroke_color on the selected node: r 0.13, g 0.13, b 0.13, a 1 (#222222), strokeWeight 1.5.'],
+      cornerRadius:     ['⬜ Corner Radius',           'Call set_corner_radius on the selected node: cornerRadius 24 (rounded-2xl). Apply to all corners uniformly.'],
+      moveNode:         ['↖️ Move Node',              'Call move_node on node ID: [NODE_ID] — move to x: 200, y: 150.'],
+      resizeNode:       ['↔️ Resize Node',            'Call resize_node on node ID: [NODE_ID] — new width 320, height 200.'],
+      cloneNode:        ['🔁 Clone Node',             'Call clone_node on node ID: [NODE_ID] with position offset x: 40, y: 40.'],
+      deleteNode:       ['🗑️ Delete Node',           'Call delete_node on node ID: [NODE_ID]. Confirm it is the correct node before deleting.'],
+      deleteMultiple:   ['🗑️🗑️ Delete Multiple',   'Call delete_multiple_nodes for node IDs: [NODE_ID_1, NODE_ID_2, NODE_ID_3].'],
+      getStyles:        ['🎨 Get Styles',             'Call get_styles to return all local Figma styles (colors, text, effects, grids) in this document.'],
+      getComponents:    ['🧩 Get Components',         'Call get_local_components to return all local components defined in this Figma file.'],
+      createInstance:   ['➕ Create Instance',        'Call create_component_instance for the component named "Button/Primary". Place it at x: 200, y: 300.'],
+      getOverrides:     ['🔓 Get Overrides',          'Call get_instance_overrides on the selected component instance and return all override properties as JSON.'],
+      applyOverrides:   ['🔒 Apply Overrides',        'Call set_instance_overrides to apply overrides from the source instance to targets: [NODE_ID_1, NODE_ID_2].'],
+      exportPNG:        ['🖼️ Export PNG',             'Call export_node_as_image on node ID: [NODE_ID] — export as PNG at 2x scale.'],
+      exportSVG:        ['📐 Export SVG',             'Call export_node_as_image on node ID: [NODE_ID] — export as SVG.'],
+      exportPDF:        ['📄 Export PDF',             'Call export_node_as_image on node ID: [NODE_ID] — export as PDF.'],
+    }
+  },
+
+  // ── Japanese ──────────────────────────────────────────────────
+  ja: {
+    meta: { name: 'ja', flag: '🇯🇵', nativeName: '日本語' },
+    ui: {
+      brandSub: 'Cursor × Figma MCP · grab/cursor-talk-to-figma-mcp',
+      sectionSkills: 'MCPツール — 全35以上のコマンド',
+      sectionPrompt: 'プロンプト',
+      promptLabel: 'Cursorエージェントへの指示',
+      clearBtn: 'クリア ✕',
+      runBtn: 'スキル実行',
+      notConnected: '未接続',
+      placeholder: 'スキルチップをクリックしてテンプレートを読み込み、詳細を編集してください…\n\n⌘ Enter で実行',
+      hint: '⌘ Enter で実行  ·  チップをクリックして自動入力',
+      channelPH: 'チャンネル名 (例: figma-dev)',
+      joinBtn: '参加',
+      connectBtn: '接続',
+      disconnectBtn: '切断',
+      connectingBtn: '接続中…',
+      offline: 'オフライン', live: '接続済み', error: 'エラー', connecting: '接続中…',
+    },
+    groups: {
+      document: 'ドキュメント & セレクション', annotations: 'アノテーション',
+      prototyping: 'プロトタイピング & 接続', create: '要素の作成',
+      text: 'テキストコンテンツ', layout: 'オートレイアウト & スペーシング', styling: 'スタイリング',
+      org: 'レイアウト & 整理', components: 'コンポーネント & スタイル', export: 'エクスポート',
+    },
+    skills: {
+      getDocInfo:       ['ℹ️ ドキュメント情報',     'get_document_info を呼び出して、現在のFigmaドキュメント名、総ページ数、アクティブなページ名を返してください。'],
+      getSelection:     ['🖱️ セレクション取得',     'get_selection を呼び出して、現在選択されているノードのID・名前・種類を返してください。'],
+      readDesign:       ['🔎 デザインを読む',         'read_my_design を呼び出して、パラメータなしで現在の選択の詳細なノード情報を取得してください。'],
+      getNodeInfo:      ['🗂️ ノード情報',            'get_node_info をノードID: [NODE_ID] で呼び出し、全プロパティを返してください。'],
+      getNodesInfo:     ['📋 複数ノード情報',         'get_nodes_info をノードID: [NODE_ID_1, NODE_ID_2] で呼び出し、各プロパティを返してください。'],
+      focusNode:        ['🎯 ノードにフォーカス',     'set_focus をノードID: [NODE_ID] で呼び出し、選択してビューポートにスクロールしてください。'],
+      setSelection:     ['✅ セレクション設定',       'set_selections をノードID: [NODE_ID_1, NODE_ID_2] で呼び出し、全て選択してビューポートに表示してください。'],
+      getAnnotations:   ['📖 アノテーション取得',     'get_annotations を呼び出して、現在のドキュメントの全アノテーションを取得してください。'],
+      setAnnotation:    ['📌 アノテーション設定',     'set_annotation を選択中のノードに呼び出して、ラベル「コンポーネントの目的と動作を記述してください」を設定してください。Markdown対応。'],
+      batchAnnotations: ['📌📌 一括アノテーション',   'set_multiple_annotations を呼び出して、複数ノードに一括でアノテーションを作成してください。{nodeId, label} の配列を提供してください。'],
+      scanNodeTypes:    ['🔍 ノードタイプスキャン',   'scan_nodes_by_types を呼び出して、ノードタイプ: [TEXT, FRAME, COMPONENT] を現在の選択から探してください。'],
+      getReactions:     ['⚡ リアクション取得',        'get_reactions を呼び出して、選択ノードの全プロトタイプリアクションを抽出し、アニメーションで強調表示してください。'],
+      setConnectorStyle:['🎨 コネクタースタイル',      'set_default_connector を呼び出して、コピーしたFigJamコネクターをデフォルトスタイルに設定してください。'],
+      createConnections:['➡️ 接続線を作成',           'create_connections を呼び出して、現在のプロトタイプフローに基づきFigJamコネクター線を生成してください。'],
+      createRect:       ['⬜ 長方形',                 'create_rectangle を呼び出してください: 幅200、高さ100、x 100、y 100、フィル #FF385C、名前「新しい長方形」。'],
+      createFrame:      ['🖼️ フレーム',               'create_frame を呼び出してください: 幅375、高さ812、x 0、y 0、名前「モバイルフレーム」。標準的なモバイルビューポートサイズ。'],
+      createText:       ['T テキストノード',           'create_text を呼び出してください: テキスト「こんにちは！」、フォントサイズ16、ウェイト600、カラー #222222、x 50、y 50。'],
+      scanTextNodes:    ['🔍 テキストノードスキャン',  'scan_text_nodes を現在の選択に呼び出して、全テキストノードを検索してください。デザインが大きい場合はチャンキングを使用。'],
+      setTextContent:   ['📝 テキスト設定',            'set_text_content をノードID: [NODE_ID] に呼び出して、テキストを「新しいコンテンツ」に設定してください。'],
+      batchTextUpdate:  ['📝📝 一括テキスト更新',      'set_multiple_text_contents を呼び出してください: [{nodeId: "[ID1]", text: "テキスト1"}, {nodeId: "[ID2]", text: "テキスト2"}]。'],
+      layoutMode:       ['⚙️ レイアウトモード',        'set_layout_mode を選択フレームに呼び出してください: モード HORIZONTAL、ラップ WRAP。'],
+      setPadding:       ['↔️ パディング設定',          'set_padding を選択オートレイアウトフレームに呼び出してください: 上16、右24、下16、左24。'],
+      axisAlign:        ['⬛ 軸整列',                  'set_axis_align を選択フレームに呼び出してください: primaryAxis CENTER、counterAxis CENTER。'],
+      layoutSizing:     ['📏 レイアウトサイズ',        'set_layout_sizing を選択フレームに呼び出してください: horizontal HUG、vertical FIXED。'],
+      itemSpacing:      ['↕️ アイテム間隔',            'set_item_spacing を選択オートレイアウトフレームに呼び出して、子要素間の間隔を12に設定してください。'],
+      fillColor:        ['🪣 フィルカラー',            'set_fill_color を選択ノードに呼び出してください: r 1, g 0.22, b 0.36, a 1（#FF385C ローズ）。'],
+      strokeColor:      ['🖊️ ストロークカラー',        'set_stroke_color を選択ノードに呼び出してください: r 0.13, g 0.13, b 0.13, a 1（#222222）、strokeWeight 1.5。'],
+      cornerRadius:     ['⬜ 角丸半径',                'set_corner_radius を選択ノードに呼び出してください: cornerRadius 24（rounded-2xl）。全コーナーに均等適用。'],
+      moveNode:         ['↖️ ノード移動',              'move_node をノードID: [NODE_ID] で呼び出して、x: 200、y: 150 に移動してください。'],
+      resizeNode:       ['↔️ ノードリサイズ',          'resize_node をノードID: [NODE_ID] で呼び出して、幅320、高さ200に変更してください。'],
+      cloneNode:        ['🔁 ノード複製',              'clone_node をノードID: [NODE_ID] で呼び出して、オフセット x: 40、y: 40 で複製してください。'],
+      deleteNode:       ['🗑️ ノード削除',             'delete_node をノードID: [NODE_ID] で呼び出してください。削除前に正しいノードか確認してください。'],
+      deleteMultiple:   ['🗑️🗑️ 複数削除',           'delete_multiple_nodes をノードID: [NODE_ID_1, NODE_ID_2, NODE_ID_3] で呼び出してください。'],
+      getStyles:        ['🎨 スタイル取得',            'get_styles を呼び出して、ドキュメントの全ローカルスタイル（カラー・テキスト・エフェクト・グリッド）を返してください。'],
+      getComponents:    ['🧩 コンポーネント取得',      'get_local_components を呼び出して、このFigmaファイルの全ローカルコンポーネントを返してください。'],
+      createInstance:   ['➕ インスタンス作成',         'create_component_instance を「Button/Primary」コンポーネントで呼び出してください。x: 200、y: 300 に配置。'],
+      getOverrides:     ['🔓 オーバーライド取得',       'get_instance_overrides を選択コンポーネントインスタンスに呼び出して、全オーバーライドプロパティをJSONで返してください。'],
+      applyOverrides:   ['🔒 オーバーライド適用',       'set_instance_overrides を呼び出して、ソースのオーバーライドをターゲット: [NODE_ID_1, NODE_ID_2] に適用してください。'],
+      exportPNG:        ['🖼️ PNGエクスポート',         'export_node_as_image をノードID: [NODE_ID] で呼び出して、PNG 2xスケールでエクスポートしてください。'],
+      exportSVG:        ['📐 SVGエクスポート',         'export_node_as_image をノードID: [NODE_ID] で呼び出して、SVGでエクスポートしてください。'],
+      exportPDF:        ['📄 PDFエクスポート',         'export_node_as_image をノードID: [NODE_ID] で呼び出して、PDFでエクスポートしてください。'],
+    }
+  },
+
+  // ── Korean ────────────────────────────────────────────────────
+  ko: {
+    meta: { name: 'ko', flag: '🇰🇷', nativeName: '한국어' },
+    ui: {
+      brandSub: 'Cursor × Figma MCP · grab/cursor-talk-to-figma-mcp',
+      sectionSkills: 'MCP 도구 — 35개 이상의 명령',
+      sectionPrompt: '프롬프트',
+      promptLabel: 'Cursor 에이전트 지시',
+      clearBtn: '지우기 ✕',
+      runBtn: '스킬 실행',
+      notConnected: '연결 안됨',
+      placeholder: '위의 스킬 칩을 클릭하여 템플릿을 불러오고 세부 내용을 수정하세요…\n\n⌘ Enter로 실행',
+      hint: '⌘ Enter로 실행  ·  칩을 클릭하여 자동 입력',
+      channelPH: '채널 이름 (예: figma-dev)',
+      joinBtn: '참가',
+      connectBtn: '연결',
+      disconnectBtn: '연결 해제',
+      connectingBtn: '연결 중…',
+      offline: '오프라인', live: '연결됨', error: '오류', connecting: '연결 중…',
+    },
+    groups: {
+      document: '문서 & 선택', annotations: '주석',
+      prototyping: '프로토타이핑 & 연결', create: '요소 생성',
+      text: '텍스트 콘텐츠', layout: '자동 레이아웃 & 간격', styling: '스타일링',
+      org: '레이아웃 & 정리', components: '컴포넌트 & 스타일', export: '내보내기',
+    },
+    skills: {
+      getDocInfo:       ['ℹ️ 문서 정보',        'get_document_info를 호출하여 현재 Figma 문서 이름, 총 페이지 수, 활성 페이지 이름을 반환해 주세요.'],
+      getSelection:     ['🖱️ 선택 항목 가져오기','get_selection을 호출하여 현재 선택된 모든 노드의 ID, 이름, 유형을 반환해 주세요.'],
+      readDesign:       ['🔎 디자인 읽기',        'read_my_design을 호출하여 추가 매개변수 없이 현재 선택의 자세한 노드 정보를 가져오세요.'],
+      getNodeInfo:      ['🗂️ 노드 정보',          'get_node_info를 노드 ID: [NODE_ID]로 호출하여 모든 속성을 반환해 주세요.'],
+      getNodesInfo:     ['📋 여러 노드 정보',      'get_nodes_info를 노드 ID: [NODE_ID_1, NODE_ID_2]로 호출하여 각 속성을 반환해 주세요.'],
+      focusNode:        ['🎯 노드 포커스',         'set_focus를 노드 ID: [NODE_ID]로 호출하여 선택하고 뷰포트를 스크롤해 주세요.'],
+      setSelection:     ['✅ 선택 설정',           'set_selections를 노드 ID: [NODE_ID_1, NODE_ID_2]로 호출하여 모두 선택하고 뷰포트에 표시해 주세요.'],
+      getAnnotations:   ['📖 주석 가져오기',       'get_annotations를 호출하여 현재 문서의 모든 주석을 가져와 주세요.'],
+      setAnnotation:    ['📌 주석 설정',           'set_annotation을 선택한 노드에 호출하여 레이블 "컴포넌트 목적과 동작을 설명하세요"를 설정해 주세요. 마크다운 지원.'],
+      batchAnnotations: ['📌📌 일괄 주석',         'set_multiple_annotations를 호출하여 여러 노드에 일괄로 주석을 만드세요. {nodeId, label} 배열을 제공해 주세요.'],
+      scanNodeTypes:    ['🔍 노드 유형 스캔',       'scan_nodes_by_types를 호출하여 노드 유형: [TEXT, FRAME, COMPONENT]를 현재 선택에서 찾아 주세요.'],
+      getReactions:     ['⚡ 리액션 가져오기',      'get_reactions를 호출하여 선택한 노드의 모든 프로토타입 리액션을 추출하고 시각적으로 강조 표시해 주세요.'],
+      setConnectorStyle:['🎨 커넥터 스타일 설정',  'set_default_connector를 호출하여 복사한 FigJam 커넥터를 새 연결의 기본 스타일로 설정해 주세요.'],
+      createConnections:['➡️ 연결 만들기',         'create_connections를 호출하여 현재 프로토타입 플로우를 기반으로 FigJam 커넥터 선을 생성해 주세요.'],
+      createRect:       ['⬜ 사각형',              'create_rectangle을 호출해 주세요: 너비 200, 높이 100, x 100, y 100, 채색 #FF385C, 이름 "새 사각형".'],
+      createFrame:      ['🖼️ 프레임',             'create_frame을 호출해 주세요: 너비 375, 높이 812, x 0, y 0, 이름 "모바일 프레임". 표준 모바일 뷰포트 크기.'],
+      createText:       ['T 텍스트 노드',          'create_text를 호출해 주세요: 텍스트 "안녕하세요!", 폰트 크기 16, 굵기 600, 색상 #222222, x 50, y 50.'],
+      scanTextNodes:    ['🔍 텍스트 노드 스캔',     'scan_text_nodes를 현재 선택에 호출하여 모든 텍스트 노드를 찾아 주세요. 디자인이 크면 청킹을 사용하세요.'],
+      setTextContent:   ['📝 텍스트 설정',          'set_text_content를 노드 ID: [NODE_ID]에 호출하여 텍스트를 "새 콘텐츠"로 설정해 주세요.'],
+      batchTextUpdate:  ['📝📝 일괄 텍스트 업데이트','set_multiple_text_contents를 호출하세요: [{nodeId: "[ID1]", text: "텍스트 1"}, {nodeId: "[ID2]", text: "텍스트 2"}].'],
+      layoutMode:       ['⚙️ 레이아웃 모드',        'set_layout_mode를 선택한 프레임에 호출해 주세요: 모드 HORIZONTAL, 래핑 WRAP.'],
+      setPadding:       ['↔️ 패딩 설정',            'set_padding을 선택한 자동 레이아웃 프레임에 호출해 주세요: 위 16, 오른쪽 24, 아래 16, 왼쪽 24.'],
+      axisAlign:        ['⬛ 축 정렬',              'set_axis_align을 선택한 프레임에 호출해 주세요: primaryAxis CENTER, counterAxis CENTER.'],
+      layoutSizing:     ['📏 레이아웃 크기',        'set_layout_sizing을 선택한 프레임에 호출해 주세요: horizontal HUG, vertical FIXED.'],
+      itemSpacing:      ['↕️ 아이템 간격',          'set_item_spacing을 선택한 자동 레이아웃 프레임에 호출하여 자식 간격을 12로 설정해 주세요.'],
+      fillColor:        ['🪣 채우기 색상',          'set_fill_color를 선택한 노드에 호출해 주세요: r 1, g 0.22, b 0.36, a 1 (#FF385C 로즈).'],
+      strokeColor:      ['🖊️ 선 색상',             'set_stroke_color를 선택한 노드에 호출해 주세요: r 0.13, g 0.13, b 0.13, a 1 (#222222), strokeWeight 1.5.'],
+      cornerRadius:     ['⬜ 모서리 반경',          'set_corner_radius를 선택한 노드에 호출해 주세요: cornerRadius 24 (rounded-2xl). 모든 모서리에 균등하게 적용해 주세요.'],
+      moveNode:         ['↖️ 노드 이동',            'move_node를 노드 ID: [NODE_ID]로 호출하여 x: 200, y: 150으로 이동해 주세요.'],
+      resizeNode:       ['↔️ 노드 크기 조절',       'resize_node를 노드 ID: [NODE_ID]로 호출하여 너비 320, 높이 200으로 변경해 주세요.'],
+      cloneNode:        ['🔁 노드 복제',            'clone_node를 노드 ID: [NODE_ID]로 호출하여 오프셋 x: 40, y: 40으로 복제해 주세요.'],
+      deleteNode:       ['🗑️ 노드 삭제',           'delete_node를 노드 ID: [NODE_ID]로 호출해 주세요. 삭제 전에 올바른 노드인지 확인해 주세요.'],
+      deleteMultiple:   ['🗑️🗑️ 다중 삭제',       'delete_multiple_nodes를 노드 ID: [NODE_ID_1, NODE_ID_2, NODE_ID_3]로 호출해 주세요.'],
+      getStyles:        ['🎨 스타일 가져오기',       'get_styles를 호출하여 이 문서의 모든 로컬 스타일(색상, 텍스트, 효과, 그리드)을 반환해 주세요.'],
+      getComponents:    ['🧩 컴포넌트 가져오기',    'get_local_components를 호출하여 이 Figma 파일에 정의된 모든 로컬 컴포넌트를 반환해 주세요.'],
+      createInstance:   ['➕ 인스턴스 만들기',       'create_component_instance를 "Button/Primary" 컴포넌트로 호출해 주세요. x: 200, y: 300에 배치해 주세요.'],
+      getOverrides:     ['🔓 오버라이드 가져오기',   'get_instance_overrides를 선택한 컴포넌트 인스턴스에 호출하여 모든 오버라이드 속성을 JSON으로 반환해 주세요.'],
+      applyOverrides:   ['🔒 오버라이드 적용',       'set_instance_overrides를 호출하여 소스의 오버라이드를 대상 인스턴스: [NODE_ID_1, NODE_ID_2]에 적용해 주세요.'],
+      exportPNG:        ['🖼️ PNG 내보내기',         'export_node_as_image를 노드 ID: [NODE_ID]로 호출하여 PNG 2x 배율로 내보내 주세요.'],
+      exportSVG:        ['📐 SVG 내보내기',         'export_node_as_image를 노드 ID: [NODE_ID]로 호출하여 SVG로 내보내 주세요.'],
+      exportPDF:        ['📄 PDF 내보내기',         'export_node_as_image를 노드 ID: [NODE_ID]로 호출하여 PDF로 내보내 주세요.'],
+    }
+  },
+
+  // ── Chinese (Simplified) ──────────────────────────────────────
+  zh: {
+    meta: { name: 'zh', flag: '🇨🇳', nativeName: '中文' },
+    ui: {
+      brandSub: 'Cursor × Figma MCP · grab/cursor-talk-to-figma-mcp',
+      sectionSkills: 'MCP 工具 — 35+ 个命令',
+      sectionPrompt: '提示词',
+      promptLabel: 'Cursor Agent 指令',
+      clearBtn: '清除 ✕',
+      runBtn: '运行技能',
+      notConnected: '未连接',
+      placeholder: '点击上方技能卡片加载模板，然后细化指令…\n\n⌘ Enter 运行',
+      hint: '⌘ Enter 运行  ·  点击卡片自动填充',
+      channelPH: '频道名称（例如：figma-dev）',
+      joinBtn: '加入',
+      connectBtn: '连接',
+      disconnectBtn: '断开',
+      connectingBtn: '连接中…',
+      offline: '离线', live: '已连接', error: '错误', connecting: '连接中…',
+    },
+    groups: {
+      document: '文档 & 选择', annotations: '标注',
+      prototyping: '原型 & 连接', create: '创建元素',
+      text: '文本内容', layout: '自动布局 & 间距', styling: '样式',
+      org: '布局 & 整理', components: '组件 & 样式', export: '导出',
+    },
+    skills: {
+      getDocInfo:       ['ℹ️ 文档信息',         '调用 get_document_info，返回当前 Figma 文档名称、总页数和活动页面名称。'],
+      getSelection:     ['🖱️ 获取选择',         '调用 get_selection，返回当前所有选中节点的 ID、名称和类型。'],
+      readDesign:       ['🔎 读取设计',          '调用 read_my_design，无需额外参数，获取当前选中项的详细节点信息。'],
+      getNodeInfo:      ['🗂️ 节点信息',          '调用 get_node_info，节点 ID：[NODE_ID]，返回完整属性。'],
+      getNodesInfo:     ['📋 多节点信息',        '调用 get_nodes_info，节点 ID：[NODE_ID_1, NODE_ID_2]，返回各自属性。'],
+      focusNode:        ['🎯 聚焦节点',          '调用 set_focus，节点 ID：[NODE_ID]，选中并滚动视口显示它。'],
+      setSelection:     ['✅ 设置选择',          '调用 set_selections，节点 ID：[NODE_ID_1, NODE_ID_2]，全部选中并在视口中显示。'],
+      getAnnotations:   ['📖 获取标注',          '调用 get_annotations，获取当前文档中的所有标注。'],
+      setAnnotation:    ['📌 设置标注',          '调用 set_annotation，对选中节点设置标签：「请描述该组件的用途和行为」，支持 Markdown。'],
+      batchAnnotations: ['📌📌 批量标注',        '调用 set_multiple_annotations，批量为多个节点创建标注。请提供 {nodeId, label} 数组。'],
+      scanNodeTypes:    ['🔍 扫描节点类型',       '调用 scan_nodes_by_types，在当前选中项中查找节点类型：[TEXT, FRAME, COMPONENT]。'],
+      getReactions:     ['⚡ 获取交互',           '调用 get_reactions，提取选中节点的所有原型交互，并以动画高亮显示。'],
+      setConnectorStyle:['🎨 设置连接样式',       '调用 set_default_connector，将复制的 FigJam 连接器设为新连接的默认样式。'],
+      createConnections:['➡️ 创建连接',           '调用 create_connections，根据当前原型流生成 FigJam 连接线。'],
+      createRect:       ['⬜ 矩形',              '调用 create_rectangle：宽 200，高 100，x 100，y 100，填充 #FF385C，名称「新矩形」。'],
+      createFrame:      ['🖼️ 框架',             '调用 create_frame：宽 375，高 812，x 0，y 0，名称「移动框架」。标准移动视口尺寸。'],
+      createText:       ['T 文本节点',           '调用 create_text：内容「你好，世界！」，字号 16，字重 600，颜色 #222222，x 50，y 50。'],
+      scanTextNodes:    ['🔍 扫描文本节点',       '调用 scan_text_nodes，在当前选中项中查找所有文本节点。设计较大时使用分块处理。'],
+      setTextContent:   ['📝 设置文本',          '调用 set_text_content，节点 ID：[NODE_ID]，将文本设置为「新内容」。'],
+      batchTextUpdate:  ['📝📝 批量更新文本',     '调用 set_multiple_text_contents，批量更新：[{nodeId: "[ID1]", text: "文本1"}, {nodeId: "[ID2]", text: "文本2"}]。'],
+      layoutMode:       ['⚙️ 布局模式',          '调用 set_layout_mode，选中框架：模式 HORIZONTAL，换行 WRAP。'],
+      setPadding:       ['↔️ 设置内边距',        '调用 set_padding，选中自动布局框架：上 16，右 24，下 16，左 24。'],
+      axisAlign:        ['⬛ 轴对齐',            '调用 set_axis_align，选中框架：primaryAxis CENTER，counterAxis CENTER。'],
+      layoutSizing:     ['📏 布局尺寸',          '调用 set_layout_sizing，选中框架：horizontal HUG，vertical FIXED。'],
+      itemSpacing:      ['↕️ 子元素间距',        '调用 set_item_spacing，选中自动布局框架，将子元素间距设为 12。'],
+      fillColor:        ['🪣 填充颜色',          '调用 set_fill_color，选中节点：r 1, g 0.22, b 0.36, a 1（即 #FF385C 玫瑰红）。'],
+      strokeColor:      ['🖊️ 描边颜色',          '调用 set_stroke_color，选中节点：r 0.13, g 0.13, b 0.13, a 1（即 #222222），strokeWeight 1.5。'],
+      cornerRadius:     ['⬜ 圆角半径',          '调用 set_corner_radius，选中节点：cornerRadius 24（rounded-2xl）。统一应用于所有角。'],
+      moveNode:         ['↖️ 移动节点',          '调用 move_node，节点 ID：[NODE_ID]，移动到 x: 200，y: 150。'],
+      resizeNode:       ['↔️ 调整大小',          '调用 resize_node，节点 ID：[NODE_ID]，新宽度 320，高度 200。'],
+      cloneNode:        ['🔁 克隆节点',          '调用 clone_node，节点 ID：[NODE_ID]，偏移量 x: 40，y: 40。'],
+      deleteNode:       ['🗑️ 删除节点',         '调用 delete_node，节点 ID：[NODE_ID]。删除前请确认节点正确。'],
+      deleteMultiple:   ['🗑️🗑️ 批量删除',      '调用 delete_multiple_nodes，节点 ID：[NODE_ID_1, NODE_ID_2, NODE_ID_3]。'],
+      getStyles:        ['🎨 获取样式',           '调用 get_styles，返回此文档中所有本地样式（颜色、文本、效果、网格）。'],
+      getComponents:    ['🧩 获取组件',           '调用 get_local_components，返回此 Figma 文件中定义的所有本地组件。'],
+      createInstance:   ['➕ 创建实例',           '调用 create_component_instance，使用组件「Button/Primary」，放置在 x: 200，y: 300。'],
+      getOverrides:     ['🔓 获取覆盖项',         '调用 get_instance_overrides，选中组件实例，以 JSON 返回所有覆盖属性。'],
+      applyOverrides:   ['🔒 应用覆盖项',         '调用 set_instance_overrides，将源实例的覆盖项应用到目标实例：[NODE_ID_1, NODE_ID_2]。'],
+      exportPNG:        ['🖼️ 导出 PNG',          '调用 export_node_as_image，节点 ID：[NODE_ID]，以 PNG 2x 比例导出。'],
+      exportSVG:        ['📐 导出 SVG',          '调用 export_node_as_image，节点 ID：[NODE_ID]，以 SVG 格式导出。'],
+      exportPDF:        ['📄 导出 PDF',          '调用 export_node_as_image，节点 ID：[NODE_ID]，以 PDF 格式导出。'],
+    }
+  },
+
+  // ── Spanish ───────────────────────────────────────────────────
+  es: {
+    meta: { name: 'es', flag: '🇪🇸', nativeName: 'Español' },
+    ui: {
+      brandSub: 'Cursor × Figma MCP · grab/cursor-talk-to-figma-mcp',
+      sectionSkills: 'Herramientas MCP — 35+ comandos',
+      sectionPrompt: 'Prompt',
+      promptLabel: 'Instrucciones para el Agente Cursor',
+      clearBtn: 'Limpiar ✕',
+      runBtn: 'Ejecutar',
+      notConnected: 'No conectado',
+      placeholder: 'Haz clic en un chip de habilidad para cargar una plantilla y refina los detalles…\n\n⌘ Enter para ejecutar',
+      hint: '⌘ Enter para ejecutar  ·  clic en un chip para rellenar',
+      channelPH: 'nombre del canal (ej: figma-dev)',
+      joinBtn: 'Unirse',
+      connectBtn: 'Conectar',
+      disconnectBtn: 'Desconectar',
+      connectingBtn: 'Conectando…',
+      offline: 'Sin conexión', live: 'Conectado', error: 'Error', connecting: 'Conectando…',
+    },
+    groups: {
+      document: 'Documento & Selección', annotations: 'Anotaciones',
+      prototyping: 'Prototipado & Conexiones', create: 'Crear Elementos',
+      text: 'Contenido de Texto', layout: 'Auto Layout & Espaciado', styling: 'Estilos',
+      org: 'Organización & Layout', components: 'Componentes & Estilos', export: 'Exportar',
+    },
+    skills: {
+      getDocInfo:       ['ℹ️ Info del Doc',     'Llama a get_document_info para obtener el nombre del documento, el total de páginas y la página activa.'],
+      getSelection:     ['🖱️ Obtener Selec.',   'Llama a get_selection para obtener todos los nodos seleccionados — sus IDs, nombres y tipos.'],
+      readDesign:       ['🔎 Leer Diseño',       'Llama a read_my_design para obtener información detallada del nodo de la selección actual sin parámetros adicionales.'],
+      getNodeInfo:      ['🗂️ Info de Nodo',      'Llama a get_node_info con el ID de nodo: [NODE_ID] y devuelve todas sus propiedades.'],
+      getNodesInfo:     ['📋 Info de Nodos',     'Llama a get_nodes_info con IDs: [NODE_ID_1, NODE_ID_2] y devuelve sus propiedades.'],
+      focusNode:        ['🎯 Enfocar Nodo',      'Llama a set_focus con el ID: [NODE_ID] — selecciónalo y haz scroll al viewport.'],
+      setSelection:     ['✅ Establecer Sel.',   'Llama a set_selections con IDs: [NODE_ID_1, NODE_ID_2] — selecciona todos y muéstralos en el viewport.'],
+      getAnnotations:   ['📖 Obtener Anot.',     'Llama a get_annotations para obtener todas las anotaciones del documento actual.'],
+      setAnnotation:    ['📌 Añadir Anot.',      'Llama a set_annotation en el nodo seleccionado con la etiqueta: "Describe el propósito y comportamiento del componente". Soporta markdown.'],
+      batchAnnotations: ['📌📌 Anot. en Lote',  'Llama a set_multiple_annotations para crear anotaciones en varios nodos a la vez. Proporciona {nodeId, label}[].'],
+      scanNodeTypes:    ['🔍 Escanear Tipos',    'Llama a scan_nodes_by_types buscando tipos: [TEXT, FRAME, COMPONENT] en la selección.'],
+      getReactions:     ['⚡ Obtener Reac.',     'Llama a get_reactions para extraer todas las reacciones de prototipo de los nodos seleccionados.'],
+      setConnectorStyle:['🎨 Estilo Conector',   'Llama a set_default_connector usando el conector FigJam copiado como estilo por defecto.'],
+      createConnections:['➡️ Crear Conexiones', 'Llama a create_connections para generar líneas conectoras FigJam basadas en los flujos de prototipo.'],
+      createRect:       ['⬜ Rectángulo',        'Llama a create_rectangle: ancho 200, alto 100, x 100, y 100, relleno #FF385C, nombre "Nuevo Rectángulo".'],
+      createFrame:      ['🖼️ Marco',            'Llama a create_frame: ancho 375, alto 812, x 0, y 0, nombre "Marco Móvil". Tamaño estándar de viewport móvil.'],
+      createText:       ['T Texto',              'Llama a create_text: contenido "¡Hola Mundo!", fontSize 16, fontWeight 600, color #222222, x 50, y 50.'],
+      scanTextNodes:    ['🔍 Escanear Texto',    'Llama a scan_text_nodes en la selección para encontrar todos los nodos de texto. Usa chunking si el diseño es grande.'],
+      setTextContent:   ['📝 Cambiar Texto',     'Llama a set_text_content en el nodo ID: [NODE_ID] y establece su texto a: "Nuevo contenido aquí".'],
+      batchTextUpdate:  ['📝📝 Texto en Lote',  'Llama a set_multiple_text_contents: [{nodeId: "[ID1]", text: "Texto 1"}, {nodeId: "[ID2]", text: "Texto 2"}].'],
+      layoutMode:       ['⚙️ Modo Layout',       'Llama a set_layout_mode en el frame seleccionado: modo HORIZONTAL, wrap WRAP.'],
+      setPadding:       ['↔️ Padding',           'Llama a set_padding en el frame auto layout: arriba 16, derecha 24, abajo 16, izquierda 24.'],
+      axisAlign:        ['⬛ Alinear Ejes',      'Llama a set_axis_align: primaryAxis CENTER, counterAxis CENTER.'],
+      layoutSizing:     ['📏 Tamaño Layout',     'Llama a set_layout_sizing: horizontal HUG, vertical FIXED.'],
+      itemSpacing:      ['↕️ Espacio Items',     'Llama a set_item_spacing para establecer la separación entre hijos: 12.'],
+      fillColor:        ['🪣 Color Relleno',     'Llama a set_fill_color: r 1, g 0.22, b 0.36, a 1 (#FF385C rosa).'],
+      strokeColor:      ['🖊️ Color Trazo',       'Llama a set_stroke_color: r 0.13, g 0.13, b 0.13, a 1 (#222222), strokeWeight 1.5.'],
+      cornerRadius:     ['⬜ Radio Esquinas',    'Llama a set_corner_radius: cornerRadius 24 (rounded-2xl). Aplica a todas las esquinas.'],
+      moveNode:         ['↖️ Mover Nodo',        'Llama a move_node con ID: [NODE_ID] — muévelo a x: 200, y: 150.'],
+      resizeNode:       ['↔️ Redim. Nodo',       'Llama a resize_node con ID: [NODE_ID] — nuevo ancho 320, alto 200.'],
+      cloneNode:        ['🔁 Clonar Nodo',       'Llama a clone_node con ID: [NODE_ID] con desplazamiento x: 40, y: 40.'],
+      deleteNode:       ['🗑️ Eliminar Nodo',    'Llama a delete_node con ID: [NODE_ID]. Confirma que es el nodo correcto antes de eliminar.'],
+      deleteMultiple:   ['🗑️🗑️ Elim. Varios', 'Llama a delete_multiple_nodes con IDs: [NODE_ID_1, NODE_ID_2, NODE_ID_3].'],
+      getStyles:        ['🎨 Obtener Estilos',   'Llama a get_styles para obtener todos los estilos locales (colores, texto, efectos, grids).'],
+      getComponents:    ['🧩 Obtener Comps.',    'Llama a get_local_components para obtener todos los componentes locales de este archivo.'],
+      createInstance:   ['➕ Crear Instancia',   'Llama a create_component_instance para el componente "Button/Primary". Colócalo en x: 200, y: 300.'],
+      getOverrides:     ['🔓 Obtener Overrides', 'Llama a get_instance_overrides en la instancia seleccionada y devuelve todas las propiedades como JSON.'],
+      applyOverrides:   ['🔒 Aplicar Overrides', 'Llama a set_instance_overrides para aplicar los overrides a instancias destino: [NODE_ID_1, NODE_ID_2].'],
+      exportPNG:        ['🖼️ Exportar PNG',      'Llama a export_node_as_image con ID: [NODE_ID] — exporta como PNG a escala 2x.'],
+      exportSVG:        ['📐 Exportar SVG',      'Llama a export_node_as_image con ID: [NODE_ID] — exporta como SVG.'],
+      exportPDF:        ['📄 Exportar PDF',      'Llama a export_node_as_image con ID: [NODE_ID] — exporta como PDF.'],
+    }
+  },
+
+  // ── French ────────────────────────────────────────────────────
+  fr: {
+    meta: { name: 'fr', flag: '🇫🇷', nativeName: 'Français' },
+    ui: {
+      brandSub: 'Cursor × Figma MCP · grab/cursor-talk-to-figma-mcp',
+      sectionSkills: 'Outils MCP — 35+ commandes',
+      sectionPrompt: 'Invite',
+      promptLabel: "Instructions pour l'Agent Cursor",
+      clearBtn: 'Effacer ✕',
+      runBtn: 'Exécuter',
+      notConnected: 'Non connecté',
+      placeholder: "Cliquez sur un chip de compétence pour charger un modèle, puis affinez les détails…\n\n⌘ Entrée pour exécuter",
+      hint: '⌘ Entrée pour exécuter  ·  clic sur un chip pour remplir',
+      channelPH: 'nom du canal (ex : figma-dev)',
+      joinBtn: 'Rejoindre',
+      connectBtn: 'Connecter',
+      disconnectBtn: 'Déconnecter',
+      connectingBtn: 'Connexion…',
+      offline: 'Hors ligne', live: 'Connecté', error: 'Erreur', connecting: 'Connexion…',
+    },
+    groups: {
+      document: 'Document & Sélection', annotations: 'Annotations',
+      prototyping: 'Prototypage & Connexions', create: 'Créer des éléments',
+      text: 'Contenu textuel', layout: 'Mise en page auto & Espacement', styling: 'Styles',
+      org: 'Organisation & Mise en page', components: 'Composants & Styles', export: 'Exporter',
+    },
+    skills: {
+      getDocInfo:       ['ℹ️ Infos document',     "Appelle get_document_info pour retourner le nom du document, le nombre de pages et la page active."],
+      getSelection:     ['🖱️ Obtenir sélection',  "Appelle get_selection pour retourner tous les nœuds sélectionnés — leurs ID, noms et types."],
+      readDesign:       ['🔎 Lire le design',      "Appelle read_my_design pour obtenir des infos détaillées sur les nœuds de la sélection actuelle sans paramètres supplémentaires."],
+      getNodeInfo:      ['🗂️ Info nœud',           "Appelle get_node_info avec l'ID : [NODE_ID] et retourne toutes ses propriétés."],
+      getNodesInfo:     ['📋 Infos nœuds',         "Appelle get_nodes_info avec les IDs : [NODE_ID_1, NODE_ID_2] et retourne leurs propriétés."],
+      focusNode:        ['🎯 Cibler nœud',         "Appelle set_focus avec l'ID : [NODE_ID] — sélectionne et fait défiler le viewport."],
+      setSelection:     ['✅ Définir sélection',   "Appelle set_selections avec les IDs : [NODE_ID_1, NODE_ID_2] — sélectionne tout et affiche dans le viewport."],
+      getAnnotations:   ['📖 Obtenir annot.',      "Appelle get_annotations pour récupérer toutes les annotations du document actuel."],
+      setAnnotation:    ['📌 Ajouter annot.',      "Appelle set_annotation sur le nœud sélectionné avec l'étiquette : « Décrire l'objectif et le comportement du composant. » Markdown pris en charge."],
+      batchAnnotations: ['📌📌 Annot. en lot',     "Appelle set_multiple_annotations pour créer des annotations sur plusieurs nœuds en une fois. Fournir un tableau {nodeId, label}."],
+      scanNodeTypes:    ['🔍 Scanner types',       "Appelle scan_nodes_by_types en cherchant les types : [TEXT, FRAME, COMPONENT] dans la sélection actuelle."],
+      getReactions:     ['⚡ Obtenir réactions',   "Appelle get_reactions pour extraire toutes les réactions de prototype des nœuds sélectionnés avec animation."],
+      setConnectorStyle:['🎨 Style connecteur',    "Appelle set_default_connector en utilisant le connecteur FigJam copié comme style par défaut."],
+      createConnections:['➡️ Créer connexions',    "Appelle create_connections pour générer des lignes de connexion FigJam basées sur les flux de prototype."],
+      createRect:       ['⬜ Rectangle',            "Appelle create_rectangle : largeur 200, hauteur 100, x 100, y 100, remplissage #FF385C, nom « Nouveau rectangle »."],
+      createFrame:      ['🖼️ Cadre',               "Appelle create_frame : largeur 375, hauteur 812, x 0, y 0, nom « Cadre mobile ». Taille standard de viewport mobile."],
+      createText:       ['T Texte',                "Appelle create_text : contenu « Bonjour le monde ! », fontSize 16, fontWeight 600, couleur #222222, x 50, y 50."],
+      scanTextNodes:    ['🔍 Scanner texte',        "Appelle scan_text_nodes sur la sélection pour trouver tous les nœuds texte. Utilise le chunking si le design est grand."],
+      setTextContent:   ['📝 Modifier texte',       "Appelle set_text_content sur le nœud ID : [NODE_ID] et définit son texte à : « Nouveau contenu ici »."],
+      batchTextUpdate:  ['📝📝 Texte en lot',       "Appelle set_multiple_text_contents pour mettre à jour : [{nodeId: \"[ID1]\", text: \"Texte 1\"}, {nodeId: \"[ID2]\", text: \"Texte 2\"}]."],
+      layoutMode:       ['⚙️ Mode mise en page',   "Appelle set_layout_mode sur le cadre sélectionné : mode HORIZONTAL, wrap WRAP."],
+      setPadding:       ['↔️ Rembourrage',          "Appelle set_padding sur le cadre auto layout : haut 16, droite 24, bas 16, gauche 24."],
+      axisAlign:        ['⬛ Aligner axes',         "Appelle set_axis_align : primaryAxis CENTER, counterAxis CENTER."],
+      layoutSizing:     ['📏 Taille mise en page',  "Appelle set_layout_sizing : horizontal HUG, vertical FIXED."],
+      itemSpacing:      ['↕️ Espacement items',     "Appelle set_item_spacing pour définir l'espacement entre les enfants : 12."],
+      fillColor:        ['🪣 Couleur remplissage',  "Appelle set_fill_color : r 1, g 0.22, b 0.36, a 1 (#FF385C rose)."],
+      strokeColor:      ['🖊️ Couleur contour',      "Appelle set_stroke_color : r 0.13, g 0.13, b 0.13, a 1 (#222222), strokeWeight 1.5."],
+      cornerRadius:     ['⬜ Rayon coins',          "Appelle set_corner_radius : cornerRadius 24 (rounded-2xl). Applique à tous les coins."],
+      moveNode:         ['↖️ Déplacer nœud',        "Appelle move_node avec l'ID : [NODE_ID] — déplace à x : 200, y : 150."],
+      resizeNode:       ['↔️ Redimensionner',       "Appelle resize_node avec l'ID : [NODE_ID] — nouvelle largeur 320, hauteur 200."],
+      cloneNode:        ['🔁 Cloner nœud',         "Appelle clone_node avec l'ID : [NODE_ID] avec décalage x : 40, y : 40."],
+      deleteNode:       ['🗑️ Supprimer nœud',      "Appelle delete_node avec l'ID : [NODE_ID]. Confirme le bon nœud avant de supprimer."],
+      deleteMultiple:   ['🗑️🗑️ Suppr. multiple', "Appelle delete_multiple_nodes avec les IDs : [NODE_ID_1, NODE_ID_2, NODE_ID_3]."],
+      getStyles:        ['🎨 Obtenir styles',       "Appelle get_styles pour retourner tous les styles locaux (couleurs, texte, effets, grilles)."],
+      getComponents:    ['🧩 Obtenir compos.',      "Appelle get_local_components pour retourner tous les composants locaux de ce fichier Figma."],
+      createInstance:   ['➕ Créer instance',       "Appelle create_component_instance pour le composant « Button/Primary ». Place à x : 200, y : 300."],
+      getOverrides:     ['🔓 Obtenir overrides',    "Appelle get_instance_overrides sur l'instance sélectionnée et retourne toutes les propriétés en JSON."],
+      applyOverrides:   ['🔒 Appliquer overrides',  "Appelle set_instance_overrides pour appliquer les overrides aux instances cibles : [NODE_ID_1, NODE_ID_2]."],
+      exportPNG:        ['🖼️ Exporter PNG',         "Appelle export_node_as_image avec l'ID : [NODE_ID] — exporte en PNG à l'échelle 2x."],
+      exportSVG:        ['📐 Exporter SVG',         "Appelle export_node_as_image avec l'ID : [NODE_ID] — exporte en SVG."],
+      exportPDF:        ['📄 Exporter PDF',         "Appelle export_node_as_image avec l'ID : [NODE_ID] — exporte en PDF."],
+    }
+  },
+
+}; // end LANGS
+
+// ════════════════════════════════════════════════════════════════
+//  Skill group definitions (structure, emojis, ordered skill keys)
+// ════════════════════════════════════════════════════════════════
+const GROUPS = [
+  { key: 'document',    emoji: '📄', skills: ['getDocInfo','getSelection','readDesign','getNodeInfo','getNodesInfo','focusNode','setSelection'] },
+  { key: 'annotations', emoji: '📌', skills: ['getAnnotations','setAnnotation','batchAnnotations','scanNodeTypes'] },
+  { key: 'prototyping', emoji: '🔗', skills: ['getReactions','setConnectorStyle','createConnections'] },
+  { key: 'create',      emoji: '✏️', skills: ['createRect','createFrame','createText'] },
+  { key: 'text',        emoji: '✍️', skills: ['scanTextNodes','setTextContent','batchTextUpdate'] },
+  { key: 'layout',      emoji: '📐', skills: ['layoutMode','setPadding','axisAlign','layoutSizing','itemSpacing'] },
+  { key: 'styling',     emoji: '🎨', skills: ['fillColor','strokeColor','cornerRadius'] },
+  { key: 'org',         emoji: '🗄️', skills: ['moveNode','resizeNode','cloneNode','deleteNode','deleteMultiple'] },
+  { key: 'components',  emoji: '🧩', skills: ['getStyles','getComponents','createInstance','getOverrides','applyOverrides'] },
+  { key: 'export',      emoji: '📤', skills: ['exportPNG','exportSVG','exportPDF'] },
+];
+
+// ════════════════════════════════════════════════════════════════
+//  Runtime state
+// ════════════════════════════════════════════════════════════════
+let currentLang = localStorage.getItem('acc-lang') || 'en';
+let activeChip  = null;
+let ws          = null;
+let wsChannel   = null;
+let wsClientId  = null;
+
+// ════════════════════════════════════════════════════════════════
+//  Populate language selector
+// ════════════════════════════════════════════════════════════════
+function buildLangSelector() {
+  const sel = document.getElementById('langSelect');
+  sel.innerHTML = '';
+  Object.entries(LANGS).forEach(([code, def]) => {
+    const opt = document.createElement('option');
+    opt.value = code;
+    opt.textContent = `${def.meta.flag} ${def.meta.nativeName}`;
+    if (code === currentLang) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Render skill cards for the current language
+// ════════════════════════════════════════════════════════════════
+function renderSkills() {
+  const lang  = LANGS[currentLang] || LANGS.en;
+  const container = document.getElementById('skillsContainer');
+  container.innerHTML = '';
+  activeChip = null;
+
+  GROUPS.forEach(group => {
+    const groupLabel = lang.groups[group.key] || group.key;
+
+    const card = document.createElement('div');
+    card.className = 'skill-card';
+
+    const header = document.createElement('div');
+    header.className = 'group-header';
+    header.innerHTML = `<span class="group-emoji">${group.emoji}</span><span class="group-label">${groupLabel}</span>`;
+
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+
+    group.skills.forEach(skillKey => {
+      const skillDef = lang.skills[skillKey];
+      if (!skillDef) return;
+      const [label, prompt] = skillDef;
+
+      const btn = document.createElement('button');
+      btn.className = 'chip';
+      btn.textContent = label;
+      btn.dataset.prompt = prompt;
+      btn.dataset.skillKey = skillKey;
+      btn.addEventListener('click', () => selectSkill(btn));
+      chips.appendChild(btn);
+    });
+
+    card.appendChild(header);
+    card.appendChild(chips);
+    container.appendChild(card);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Apply all UI text for the given language
+// ════════════════════════════════════════════════════════════════
+function applyUIStrings() {
+  const lang = LANGS[currentLang] || LANGS.en;
+  const u    = lang.ui;
+
+  document.getElementById('t-brandSub').textContent      = u.brandSub;
+  document.getElementById('t-sectionSkills').textContent  = u.sectionSkills;
+  document.getElementById('t-sectionPrompt').textContent  = u.sectionPrompt;
+  document.getElementById('t-promptLabel').textContent    = u.promptLabel;
+  document.getElementById('t-clearBtn').textContent       = u.clearBtn;
+  document.getElementById('t-runBtn').textContent         = u.runBtn;
+  document.getElementById('t-hint').textContent           = u.hint;
+  document.getElementById('promptInput').placeholder      = u.placeholder;
+  document.getElementById('channelInput').placeholder     = u.channelPH;
+  document.getElementById('connectBtn').textContent       = u.connectBtn;
+  document.getElementById('joinBtn').textContent          = u.joinBtn;
+
+  // Status badge text uses the current connection state label
+  const badge = document.getElementById('statusBadge');
+  const stateClass = [...badge.classList].find(c => ['connected','error','connecting'].includes(c));
+  const labelMap = { connected: u.live, error: u.error, connecting: u.connecting };
+  document.getElementById('statusLabel').textContent = labelMap[stateClass] || u.offline;
+
+  // Not-connected footer label (only if disconnected)
+  const clientLabel = document.getElementById('clientIdLabel');
+  if (!clientLabel.classList.contains('connected')) {
+    clientLabel.textContent = u.notConnected;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  setLang — master function called on init and on dropdown change
+// ════════════════════════════════════════════════════════════════
+function setLang(code) {
+  if (!LANGS[code]) code = 'en';
+  currentLang = code;
+  localStorage.setItem('acc-lang', code);
+
+  // Keep selector in sync
+  document.getElementById('langSelect').value = code;
+
+  // Update html lang attr for accessibility
+  document.documentElement.lang = code;
+
+  applyUIStrings();
+  renderSkills();
+}
+
+function handleLangChange(code) { setLang(code); }
+
+// ════════════════════════════════════════════════════════════════
+//  Chip selection
+// ════════════════════════════════════════════════════════════════
+function selectSkill(chip) {
+  if (activeChip) activeChip.classList.remove('active');
+  activeChip = chip;
+  chip.classList.add('active');
+
+  const prompt = chip.dataset.prompt || '';
+  const ta = document.getElementById('promptInput');
+  ta.value = prompt;
+  ta.focus();
+  ta.setSelectionRange(prompt.length, prompt.length);
+  document.getElementById('promptCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearPrompt() {
+  document.getElementById('promptInput').value = '';
+  if (activeChip) { activeChip.classList.remove('active'); activeChip = null; }
+  document.getElementById('promptInput').focus();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Run — sends prompt to MCP server over WebSocket
+// ════════════════════════════════════════════════════════════════
+function runSkill() {
+  const prompt = document.getElementById('promptInput').value.trim();
+  if (!prompt) {
+    const card = document.getElementById('promptCard');
+    card.classList.add('shake');
+    card.addEventListener('animationend', () => card.classList.remove('shake'), { once: true });
+    document.getElementById('promptInput').focus();
+    return;
+  }
+  if (ws && ws.readyState === WebSocket.OPEN && wsChannel) {
+    const msgId = 'ui_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+    ws.send(JSON.stringify({
+      type: 'message',
+      channel: wsChannel,
+      message: { id: msgId, type: 'user-prompt', prompt: prompt }
+    }));
+    parent.postMessage({ pluginMessage: { type: 'notify', message: 'Prompt sent to Agent' } }, '*');
+  } else {
+    parent.postMessage({ pluginMessage: { type: 'notify', message: 'Not connected — connect and join a channel first' } }, '*');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  WebSocket connection management (runs in browser iframe)
+// ════════════════════════════════════════════════════════════════
+function handleConnect() {
+  const url = document.getElementById('wsUrl').value.trim() || 'ws://localhost:3055';
+  const u   = (LANGS[currentLang] || LANGS.en).ui;
+  setStatus('connecting', u.connecting);
+  const btn = document.getElementById('connectBtn');
+  btn.disabled = true;
+  btn.textContent = u.connectingBtn;
+
+  if (ws) { try { ws.close(); } catch (e) {} }
+
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    wsClientId = 'figma_' + Date.now().toString(36);
+    updateConnectionUI('connected');
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+
+      if (data.type === 'message' && data.message) {
+        const incoming = data.message;
+        if (incoming.command) {
+          parent.postMessage({
+            pluginMessage: {
+              type: 'execute-command',
+              id: incoming.id,
+              command: incoming.command,
+              params: incoming.params || {}
+            }
+          }, '*');
+        }
+      }
+    } catch (e) {
+      console.error('WS parse error:', e);
+    }
+  };
+
+  ws.onerror = () => {
+    updateConnectionUI('error');
+  };
+
+  ws.onclose = () => {
+    updateConnectionUI('disconnected');
+    ws = null;
+    wsChannel = null;
+    wsClientId = null;
+  };
+}
+
+function handleDisconnect() {
+  if (ws) { ws.close(); }
+  ws = null;
+  wsChannel = null;
+  wsClientId = null;
+  updateConnectionUI('disconnected');
+}
+
+function handleJoinChannel() {
+  const channel = document.getElementById('channelInput').value.trim();
+  if (!channel) { document.getElementById('channelInput').focus(); return; }
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    parent.postMessage({ pluginMessage: { type: 'notify', message: 'Connect to the server first' } }, '*');
+    return;
+  }
+  ws.send(JSON.stringify({ type: 'join', channel: channel }));
+  wsChannel = channel;
+
+  const clientLabel = document.getElementById('clientIdLabel');
+  clientLabel.textContent = 'ch: ' + channel;
+  clientLabel.classList.add('connected');
+}
+
+function updateConnectionUI(status) {
+  const u             = (LANGS[currentLang] || LANGS.en).ui;
+  const connectBtn    = document.getElementById('connectBtn');
+  const disconnectBtn = document.getElementById('disconnectBtn');
+  const channelRow    = document.getElementById('channelRow');
+  const clientLabel   = document.getElementById('clientIdLabel');
+
+  if (status === 'connected') {
+    setStatus('connected', u.live);
+    connectBtn.style.display    = 'none';
+    disconnectBtn.style.display = 'inline-flex';
+    disconnectBtn.textContent   = u.disconnectBtn;
+    clientLabel.textContent     = wsClientId ? 'ID: ' + wsClientId : u.live;
+    clientLabel.classList.add('connected');
+    channelRow.style.opacity       = '1';
+    channelRow.style.pointerEvents = 'auto';
+  } else {
+    connectBtn.style.display    = '';
+    connectBtn.disabled         = false;
+    connectBtn.textContent      = u.connectBtn;
+    disconnectBtn.style.display = 'none';
+    clientLabel.classList.remove('connected');
+    channelRow.style.opacity       = '0.45';
+    channelRow.style.pointerEvents = 'none';
+
+    if (status === 'error') {
+      setStatus('error', u.error);
+      clientLabel.textContent = u.error;
+    } else {
+      setStatus('disconnected', u.offline);
+      clientLabel.textContent = u.notConnected;
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Messages from code.ts (Figma sandbox)
+// ════════════════════════════════════════════════════════════════
+window.onmessage = (event) => {
+  const msg = event.data?.pluginMessage;
+  if (!msg) return;
+
+  if (msg.type === 'init-locale') {
+    const saved = localStorage.getItem('acc-lang');
+    if (!saved) setLang(msg.locale);
+    return;
+  }
+
+  if (msg.type === 'auto-connect') {
+    handleConnect();
+    return;
+  }
+
+  if (msg.type === 'command-result' || msg.type === 'command-error') {
+    if (ws && ws.readyState === WebSocket.OPEN && wsChannel && msg.id) {
+      const response = msg.type === 'command-result'
+        ? { id: msg.id, result: msg.result }
+        : { id: msg.id, error: msg.error };
+      ws.send(JSON.stringify({
+        type: 'message',
+        channel: wsChannel,
+        message: response
+      }));
+    }
+    return;
+  }
+
+  if (msg.type === 'progress-update') {
+    return;
+  }
+};
+
+function setStatus(state, label) {
+  const badge = document.getElementById('statusBadge');
+  badge.className = 'status-badge ' + state;
+  document.getElementById('statusLabel').textContent = label;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ⌘+Enter shortcut
+// ════════════════════════════════════════════════════════════════
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); runSkill(); }
+});
+
+// ════════════════════════════════════════════════════════════════
+//  Boot sequence
+// ════════════════════════════════════════════════════════════════
+buildLangSelector();
+setLang(currentLang);                                   // renders chips & UI strings
+parent.postMessage({ pluginMessage: { type: 'ready' } }, '*');  // triggers code.ts locale reply
+</script>
+</body>
+</html>

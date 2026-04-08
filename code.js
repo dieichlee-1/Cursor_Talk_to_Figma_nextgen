@@ -1,4 +1,4 @@
-figma.showUI(__html__, { width: 420, height: 580, title: "Agent Command Center" });
+figma.showUI(__html__, { width: 420, height: 580, title: "Cursor_Talk_to_Figma_nextgen" });
 const state = {
     serverPort: 3055
 };

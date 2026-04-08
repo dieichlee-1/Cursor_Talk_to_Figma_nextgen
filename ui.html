@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Agent Command Center</title>
+<title>Cursor_Talk_to_Figma_nextgen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -213,14 +213,14 @@
         </svg>
       </div>
       <div>
-        <div class="brand-name">Agent Command Center</div>
+        <div class="brand-name">Cursor_Talk_to_Figma_nextgen</div>
         <div class="brand-sub" id="t-brandSub">Cursor × Figma MCP</div>
       </div>
     </div>
     <div class="topbar-right">
       <!-- Language selector -->
       <div class="lang-wrap">
-        <select class="lang-select" id="langSelect" onchange="handleLangChange(this.value)" title="Language / 言語 / 언어 / 语言"></select>
+        <select class="lang-select" id="langSelect" title="Language / 言語 / 언어 / 语言"></select>
         <span class="lang-chevron">▾</span>
       </div>
       <!-- Status badge -->
@@ -236,13 +236,13 @@
     <div class="conn-row">
       <span class="row-icon">⚡</span>
       <input class="conn-input" id="wsUrl" type="text" value="ws://localhost:3055" spellcheck="false" />
-      <button class="pill-btn primary" id="connectBtn" onclick="handleConnect()" data-i18n="connectBtn">Connect</button>
-      <button class="pill-btn secondary" id="disconnectBtn" onclick="handleDisconnect()" style="display:none" data-i18n="disconnectBtn">Disconnect</button>
+      <button class="pill-btn primary" id="connectBtn" type="button" data-i18n="connectBtn">Connect</button>
+      <button class="pill-btn secondary" id="disconnectBtn" type="button" style="display:none" data-i18n="disconnectBtn">Disconnect</button>
     </div>
     <div class="conn-row" id="channelRow" style="opacity:0.45;pointer-events:none;">
       <span class="row-icon">📡</span>
       <input class="conn-input" id="channelInput" type="text" spellcheck="false" data-i18n-ph="channelPH" />
-      <button class="pill-btn secondary" id="joinBtn" onclick="handleJoinChannel()" data-i18n="joinBtn">Join</button>
+      <button class="pill-btn secondary" id="joinBtn" type="button" data-i18n="joinBtn">Join</button>
     </div>
   </div>
 
@@ -254,7 +254,7 @@
     <div class="prompt-card" id="promptCard">
       <div class="prompt-header">
         <span class="section-label" id="t-promptLabel">Instructions</span>
-        <button class="clear-btn" onclick="clearPrompt()" id="t-clearBtn">Clear ✕</button>
+        <button class="clear-btn" type="button" id="t-clearBtn">Clear ✕</button>
       </div>
       <textarea id="promptInput" spellcheck="false"></textarea>
     </div>
@@ -264,7 +264,7 @@
   <!-- ── Footer ────────────────────────────────────────────────── -->
   <div class="footer">
     <span class="client-id-label" id="clientIdLabel" data-i18n="notConnected">Not connected</span>
-    <button class="run-btn" onclick="runSkill()">
+    <button class="run-btn" type="button" id="runSkillBtn">
       <span id="t-runBtn">Run Skill</span> →
     </button>
   </div>
@@ -727,9 +727,16 @@ const GROUPS = [
 // ════════════════════════════════════════════════════════════════
 let currentLang = localStorage.getItem('acc-lang') || 'en';
 let activeChip  = null;
-let ws          = null;
-let wsChannel   = null;
-let wsClientId  = null;
+
+// ── WebSocket state (same structure as original plugin) ──
+const state = {
+  connected: false,
+  socket: null,
+  serverPort: 3055,
+  pendingRequests: new Map(),
+  channel: null,
+  activeRequestId: null,
+};
 
 // ════════════════════════════════════════════════════════════════
 //  Populate language selector
@@ -874,11 +881,11 @@ function runSkill() {
     document.getElementById('promptInput').focus();
     return;
   }
-  if (ws && ws.readyState === WebSocket.OPEN && wsChannel) {
+  if (state.connected && state.socket && state.channel) {
     const msgId = 'ui_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
-    ws.send(JSON.stringify({
+    state.socket.send(JSON.stringify({
       type: 'message',
-      channel: wsChannel,
+      channel: state.channel,
       message: { id: msgId, type: 'user-prompt', prompt: prompt }
     }));
     parent.postMessage({ pluginMessage: { type: 'notify', message: 'Prompt sent to Agent' } }, '*');
@@ -888,95 +895,206 @@ function runSkill() {
 }
 
 // ════════════════════════════════════════════════════════════════
-//  WebSocket connection management (runs in browser iframe)
+//  WebSocket — EXACT same logic as the original grab/cursor-talk-to-figma-mcp plugin
 // ════════════════════════════════════════════════════════════════
-function handleConnect() {
-  const url = document.getElementById('wsUrl').value.trim() || 'ws://localhost:3055';
-  const u   = (LANGS[currentLang] || LANGS.en).ui;
-  setStatus('connecting', u.connecting);
-  const btn = document.getElementById('connectBtn');
-  btn.disabled = true;
-  btn.textContent = u.connectingBtn;
 
-  if (ws) { try { ws.close(); } catch (e) {} }
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
 
-  ws = new WebSocket(url);
+function generateChannelName() {
+  const characters = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let result = '';
+  for (let i = 0; i < 8; i++) {
+    result += characters.charAt(Math.floor(Math.random() * characters.length));
+  }
+  return result;
+}
 
-  ws.onopen = () => {
-    wsClientId = 'figma_' + Date.now().toString(36);
-    updateConnectionUI('connected');
-  };
-
-  ws.onmessage = (event) => {
-    try {
-      const data = JSON.parse(event.data);
-
-      if (data.type === 'message' && data.message) {
-        const incoming = data.message;
-        if (incoming.command) {
-          parent.postMessage({
-            pluginMessage: {
-              type: 'execute-command',
-              id: incoming.id,
-              command: incoming.command,
-              params: incoming.params || {}
-            }
-          }, '*');
-        }
-      }
-    } catch (e) {
-      console.error('WS parse error:', e);
+async function connectToServer(port) {
+  try {
+    if (state.connected && state.socket) {
+      return;
     }
-  };
 
-  ws.onerror = () => {
+    state.serverPort = port;
+    const wsUrl = 'ws://localhost:' + port;
+
+    state.socket = new WebSocket(wsUrl);
+
+    state.socket.onopen = () => {
+      const channelName = generateChannelName();
+      state.channel = channelName;
+
+      state.socket.send(JSON.stringify({
+        type: 'join',
+        channel: channelName.trim(),
+      }));
+    };
+
+    state.socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+
+        if (data.type === 'system') {
+          if (data.message && data.message.result) {
+            state.connected = true;
+            const channelName = data.channel;
+            updateConnectionUI('connected', channelName);
+
+            parent.postMessage({
+              pluginMessage: {
+                type: 'notify',
+                message: 'Connected to Cursor MCP server on port ' + port + ' in channel: ' + channelName,
+              },
+            }, '*');
+          }
+        } else if (data.type === 'error') {
+          updateConnectionUI('error');
+          state.socket.close();
+        }
+
+        handleSocketMessage(data);
+      } catch (error) {
+        console.error('Error parsing message:', error);
+      }
+    };
+
+    state.socket.onclose = () => {
+      state.connected = false;
+      state.socket = null;
+      updateConnectionUI('disconnected');
+    };
+
+    state.socket.onerror = (error) => {
+      console.error('WebSocket error:', error);
+      state.connected = false;
+      state.socket = null;
+      updateConnectionUI('error');
+    };
+  } catch (error) {
+    console.error('Connection error:', error);
     updateConnectionUI('error');
-  };
+  }
+}
 
-  ws.onclose = () => {
+function disconnectFromServer() {
+  if (state.socket) {
+    state.socket.close();
+    state.socket = null;
+    state.connected = false;
     updateConnectionUI('disconnected');
-    ws = null;
-    wsChannel = null;
-    wsClientId = null;
-  };
+  }
+}
+
+async function handleSocketMessage(payload) {
+  const data = payload.message;
+  if (!data) return;
+
+  if (data.id && state.pendingRequests.has(data.id)) {
+    const { resolve, reject } = state.pendingRequests.get(data.id);
+    state.pendingRequests.delete(data.id);
+    if (data.error) {
+      reject(new Error(data.error));
+    } else {
+      resolve(data.result);
+    }
+    return;
+  }
+
+  if (data.command) {
+    try {
+      state.activeRequestId = data.id;
+      parent.postMessage({
+        pluginMessage: {
+          type: 'execute-command',
+          id: data.id,
+          command: data.command,
+          params: data.params,
+        },
+      }, '*');
+    } catch (error) {
+      sendErrorResponse(data.id, error.message || 'Error executing command');
+    }
+  }
+}
+
+function sendSuccessResponse(id, result) {
+  if (!state.connected || !state.socket) return;
+  state.socket.send(JSON.stringify({
+    id: id,
+    type: 'message',
+    channel: state.channel,
+    message: { id: id, result: result },
+  }));
+}
+
+function sendErrorResponse(id, errorMessage) {
+  if (!state.connected || !state.socket) return;
+  state.socket.send(JSON.stringify({
+    id: id,
+    type: 'message',
+    channel: state.channel,
+    message: { id: id, error: errorMessage, result: {} },
+  }));
+}
+
+function sendProgressUpdateToServer(progressData) {
+  if (!state.connected || !state.socket) return;
+  const requestId = state.activeRequestId || progressData.commandId;
+  state.socket.send(JSON.stringify({
+    id: requestId,
+    type: 'progress_update',
+    channel: state.channel,
+    message: { id: requestId, type: 'progress_update', data: progressData },
+  }));
+}
+
+// ── UI bridge functions (map our UI elements to the connection logic) ──
+
+function handleConnect() {
+  if (state.connected) {
+    disconnectFromServer();
+  } else {
+    const u = (LANGS[currentLang] || LANGS.en).ui;
+    setStatus('connecting', u.connecting);
+    document.getElementById('connectBtn').disabled = true;
+    document.getElementById('connectBtn').textContent = u.connectingBtn;
+    document.getElementById('clientIdLabel').textContent = 'Connecting...';
+    const port = parseInt(document.getElementById('wsUrl').value.replace(/\D/g,'')) || 3055;
+    connectToServer(port);
+  }
 }
 
 function handleDisconnect() {
-  if (ws) { ws.close(); }
-  ws = null;
-  wsChannel = null;
-  wsClientId = null;
-  updateConnectionUI('disconnected');
+  disconnectFromServer();
 }
 
 function handleJoinChannel() {
   const channel = document.getElementById('channelInput').value.trim();
-  if (!channel) { document.getElementById('channelInput').focus(); return; }
-  if (!ws || ws.readyState !== WebSocket.OPEN) {
-    parent.postMessage({ pluginMessage: { type: 'notify', message: 'Connect to the server first' } }, '*');
-    return;
-  }
-  ws.send(JSON.stringify({ type: 'join', channel: channel }));
-  wsChannel = channel;
-
-  const clientLabel = document.getElementById('clientIdLabel');
-  clientLabel.textContent = 'ch: ' + channel;
-  clientLabel.classList.add('connected');
+  if (!channel || !state.connected || !state.socket) return;
+  state.socket.send(JSON.stringify({ type: 'join', channel: channel }));
+  state.channel = channel;
+  updateConnectionUI('connected', channel);
 }
 
-function updateConnectionUI(status) {
+function updateConnectionUI(status, channelName) {
   const u             = (LANGS[currentLang] || LANGS.en).ui;
   const connectBtn    = document.getElementById('connectBtn');
   const disconnectBtn = document.getElementById('disconnectBtn');
   const channelRow    = document.getElementById('channelRow');
   const clientLabel   = document.getElementById('clientIdLabel');
+  const channelInput  = document.getElementById('channelInput');
 
   if (status === 'connected') {
     setStatus('connected', u.live);
     connectBtn.style.display    = 'none';
     disconnectBtn.style.display = 'inline-flex';
     disconnectBtn.textContent   = u.disconnectBtn;
-    clientLabel.textContent     = wsClientId ? 'ID: ' + wsClientId : u.live;
+    if (channelName) {
+      channelInput.value = channelName;
+      clientLabel.textContent = 'ch: ' + channelName;
+    }
     clientLabel.classList.add('connected');
     channelRow.style.opacity       = '1';
     channelRow.style.pointerEvents = 'auto';
@@ -1000,45 +1118,36 @@ function updateConnectionUI(status) {
 }
 
 // ════════════════════════════════════════════════════════════════
-//  Messages from code.ts (Figma sandbox)
+//  Messages from code.ts (Figma sandbox) — same handler as original
 // ════════════════════════════════════════════════════════════════
 window.onmessage = (event) => {
-  const msg = event.data?.pluginMessage;
+  const msg = event.data && event.data.pluginMessage;
   if (!msg) return;
 
-  if (msg.type === 'init-locale') {
-    const saved = localStorage.getItem('acc-lang');
-    if (!saved) setLang(msg.locale);
-    return;
-  }
-
-  if (msg.type === 'auto-connect') {
-    handleConnect();
-    return;
-  }
-
-  if (msg.type === 'command-result' || msg.type === 'command-error') {
-    if (ws && ws.readyState === WebSocket.OPEN && wsChannel && msg.id) {
-      const response = msg.type === 'command-result'
-        ? { id: msg.id, result: msg.result }
-        : { id: msg.id, error: msg.error };
-      ws.send(JSON.stringify({
-        type: 'message',
-        channel: wsChannel,
-        message: response
-      }));
+  switch (msg.type) {
+    case 'init-locale': {
+      const saved = localStorage.getItem('acc-lang');
+      if (!saved) setLang(msg.locale);
+      break;
     }
-    return;
-  }
-
-  if (msg.type === 'progress-update') {
-    return;
+    case 'auto-connect':
+      handleConnect();
+      break;
+    case 'command-result':
+      sendSuccessResponse(msg.id, msg.result);
+      break;
+    case 'command-error':
+      sendErrorResponse(msg.id, msg.error);
+      break;
+    case 'command_progress':
+      sendProgressUpdateToServer(msg);
+      break;
   }
 };
 
-function setStatus(state, label) {
+function setStatus(statusClass, label) {
   const badge = document.getElementById('statusBadge');
-  badge.className = 'status-badge ' + state;
+  badge.className = 'status-badge ' + statusClass;
   document.getElementById('statusLabel').textContent = label;
 }
 
@@ -1054,6 +1163,17 @@ document.addEventListener('keydown', (e) => {
 // ════════════════════════════════════════════════════════════════
 buildLangSelector();
 setLang(currentLang);                                   // renders chips & UI strings
+
+// Figma plugin iframe CSP blocks inline onclick/onchange — use listeners (same as original plugin)
+document.getElementById('langSelect').addEventListener('change', function () {
+  handleLangChange(this.value);
+});
+document.getElementById('connectBtn').addEventListener('click', handleConnect);
+document.getElementById('disconnectBtn').addEventListener('click', handleDisconnect);
+document.getElementById('joinBtn').addEventListener('click', handleJoinChannel);
+document.getElementById('t-clearBtn').addEventListener('click', clearPrompt);
+document.getElementById('runSkillBtn').addEventListener('click', runSkill);
+
 parent.postMessage({ pluginMessage: { type: 'ready' } }, '*');  // triggers code.ts locale reply
 </script>
 </body>

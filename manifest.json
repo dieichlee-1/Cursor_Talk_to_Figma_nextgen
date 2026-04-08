@@ -5,11 +5,11 @@
   "main": "code.js",
   "ui": "ui.html",
   "editorType": ["figma", "figjam"],
-  "permissions": ["currentuser"],
+  "permissions": [],
   "documentAccess": "dynamic-page",
   "networkAccess": {
     "allowedDomains": ["ws://localhost:3055"],
-    "reasoning": "Connects to the local cursor-talk-to-figma-mcp WebSocket relay server for AI agent communication between Cursor and Figma.",
+    "reasoning": "Connects to the local WebSocket relay server for AI agent communication between Cursor and Figma.",
     "devAllowedDomains": ["http://localhost:3055", "ws://localhost:3055"]
   }
 }

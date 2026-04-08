@@ -41,7 +41,127 @@
 
   .app {
     display: flex; flex-direction: column; height: 100%; min-height: 0;
-    max-height: 100%; background: var(--page); overflow: visible;
+    max-height: 100%; background: var(--page); overflow: hidden;
+  }
+
+  /* ── Two-column workspace: skills (left) | agent chat + prompt (right) ── */
+  .work-layout {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .col-skills {
+    width: 38%;
+    min-width: 160px;
+    max-width: 288px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-right: 1px solid var(--border);
+    background: var(--page);
+  }
+  .col-skills::-webkit-scrollbar { width: 4px; }
+  .col-skills::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .col-chat {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--page);
+  }
+  .agent-chat-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+  }
+  .agent-chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--page);
+  }
+  .agent-chat-header .section-label { margin: 0; }
+  .agent-chat-log {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .agent-chat-log::-webkit-scrollbar { width: 4px; }
+  .agent-chat-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .agent-chat-empty {
+    font-size: 10px;
+    color: var(--placeholder);
+    line-height: 1.45;
+    text-align: center;
+    padding: 12px 6px;
+  }
+  .chat-bubble {
+    max-width: 95%;
+    padding: 8px 10px;
+    border-radius: 14px;
+    font-size: 11px;
+    line-height: 1.5;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .chat-bubble-user {
+    align-self: flex-end;
+    background: var(--rose-light);
+    border: 1px solid var(--rose-30);
+    color: var(--dark);
+  }
+  .chat-bubble-agent {
+    align-self: flex-start;
+    background: var(--page);
+    border: 1px solid var(--border);
+    color: var(--body);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .chat-bubble-system {
+    align-self: center;
+    font-size: 9px;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    padding: 4px 8px;
+  }
+  .chat-composer {
+    flex-shrink: 0;
+    padding: 10px 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--page);
+  }
+  .chat-composer .prompt-card { margin: 0; }
+  .chat-composer textarea {
+    min-height: 70px;
+    max-height: 150px;
+  }
+  .chat-composer .hint { text-align: left; margin-bottom: 0; }
+  .chat-composer .footer {
+    margin: 4px -12px 0;
+    padding: 8px 12px 10px;
   }
 
   /* ── Topbar ──────────────────────────────────────────────────── */
@@ -80,6 +200,44 @@
   .lang-chevron {
     position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
     pointer-events: none; color: var(--muted); font-size: 8px; line-height: 1;
+  }
+
+  /* Figma’s embedded WebView often fails to open native <select> menus — use a plain button + panel */
+  .lang-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 168px;
+    max-height: 240px;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+    padding: 4px 0;
+    background: var(--page);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-subtle);
+    z-index: 200;
+  }
+  .lang-menu.is-open { display: flex; }
+  .lang-menu-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 7px 12px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--body);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .lang-menu-item:hover { background: var(--surface-alt); }
+  .lang-menu-item.is-active {
+    background: var(--rose-light);
+    color: var(--rose);
   }
 
   /* ── Status badge ─────────────────────────────────────────────── */
@@ -160,7 +318,7 @@
 
   .client-id-label.error { color: var(--crimson); font-weight: 600; }
 
-  /* ── Scroll area ─────────────────────────────────────────────── */
+  /* ── Legacy scroll-area (unused in main layout; keep for compatibility) ── */
   .scroll-area {
     flex: 1; min-height: 0;
     overflow-y: auto; overflow-x: hidden; padding: 10px 12px;
@@ -239,6 +397,28 @@
   .run-btn:disabled { background: var(--light); color: var(--placeholder); box-shadow: none; cursor: not-allowed; transform: none; }
 
   .hint { font-size: 10px; color: var(--placeholder); text-align: center; }
+
+  .cursor-skills-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .cursor-skills-toolbar .pill-btn { padding: 3px 9px; font-size: 9px; }
+
+  .modal-root { position: fixed; inset: 0; z-index: 400; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-root.is-open { display: flex; }
+  .modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.4); }
+  .modal-panel {
+    position: relative; z-index: 1; width: 100%; max-width: 360px; max-height: 85vh;
+    display: flex; flex-direction: column; gap: 8px;
+    background: var(--page); border: 1px solid var(--border); border-radius: 20px;
+    padding: 12px 14px; box-shadow: var(--shadow-subtle);
+  }
+  .modal-title { font-size: 13px; font-weight: 700; color: var(--dark); }
+  .modal-textarea {
+    width: 100%; min-height: 160px; max-height: 40vh; resize: vertical;
+    border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
+    font-family: 'SF Mono','Fira Code',monospace; font-size: 10px; color: var(--body);
+    outline: none;
+  }
+  .modal-textarea:focus { border-color: var(--rose-30); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -263,8 +443,11 @@
     <div class="topbar-right">
       <!-- Language selector -->
       <div class="lang-wrap">
-        <select class="lang-select" id="langSelect" title="Language / 言語 / 언어 / 语言"></select>
+        <button type="button" class="lang-select" id="langMenuBtn" aria-haspopup="listbox" aria-expanded="false" title="Language / 言語 / 언어 / 语言">
+          <span id="langMenuLabel">…</span>
+        </button>
         <span class="lang-chevron">▾</span>
+        <div class="lang-menu" id="langMenu" role="listbox" aria-label="Language"></div>
       </div>
       <!-- Status badge -->
       <div class="status-badge" id="statusBadge">
@@ -289,27 +472,59 @@
     </div>
   </div>
 
-  <!-- ── Skills + Prompt ───────────────────────────────────────── -->
-  <div class="scroll-area">
-    <div class="section-label" id="t-sectionSkills">MCP Tools</div>
-    <div id="skillsContainer"><!-- rendered by JS --></div>
-    <div class="section-label" id="t-sectionPrompt" style="margin-top:2px;">Prompt</div>
-    <div class="prompt-card" id="promptCard">
-      <div class="prompt-header">
-        <span class="section-label" id="t-promptLabel">Instructions</span>
-        <button class="clear-btn" type="button" id="t-clearBtn">Clear ✕</button>
+  <!-- ── Skills | Agent chat + prompt ──────────────────────────── -->
+  <div class="work-layout">
+    <div class="col-skills" id="skillsColumn">
+      <div class="section-label" id="t-sectionSkills">MCP Tools</div>
+      <div id="skillsContainer"><!-- rendered by JS --></div>
+      <div class="section-label" id="t-sectionCursorSkills" style="margin-top:8px;">Cursor skills</div>
+      <div class="cursor-skills-toolbar">
+        <button type="button" class="pill-btn secondary" id="refreshCursorSkillsBtn">Refresh</button>
+        <button type="button" class="pill-btn secondary" id="importSkillOpenBtn">Import…</button>
       </div>
-      <textarea id="promptInput" spellcheck="false"></textarea>
+      <p class="hint" id="cursorSkillsHint" style="text-align:left;line-height:1.35;"></p>
+      <div id="cursorSkillsContainer" class="chips"></div>
     </div>
-    <p class="hint" id="t-hint">⌘ Enter to run · click any chip to pre-fill</p>
+    <div class="col-chat">
+      <div class="agent-chat-panel">
+        <div class="agent-chat-header">
+          <span class="section-label" id="t-sectionAgentChat">Agent chat</span>
+          <button type="button" class="clear-btn" id="clearChatBtn">Clear chat</button>
+        </div>
+        <div class="agent-chat-log" id="agentChatLog" aria-live="polite">
+          <div class="agent-chat-empty" id="agentChatEmpty"></div>
+        </div>
+      </div>
+      <div class="chat-composer">
+        <div class="section-label" id="t-sectionPrompt">Prompt</div>
+        <div class="prompt-card" id="promptCard">
+          <div class="prompt-header">
+            <span class="section-label" id="t-promptLabel">Instructions</span>
+            <button class="clear-btn" type="button" id="t-clearBtn">Clear ✕</button>
+          </div>
+          <textarea id="promptInput" spellcheck="false"></textarea>
+        </div>
+        <p class="hint" id="t-hint">⌘ Enter to run · click any chip to pre-fill</p>
+        <div class="footer">
+          <span class="client-id-label" id="clientIdLabel" data-i18n="notConnected">Not connected</span>
+          <button class="run-btn" type="button" id="runSkillBtn">
+            <span id="t-runBtn">Run Skill</span> →
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- ── Footer ────────────────────────────────────────────────── -->
-  <div class="footer">
-    <span class="client-id-label" id="clientIdLabel" data-i18n="notConnected">Not connected</span>
-    <button class="run-btn" type="button" id="runSkillBtn">
-      <span id="t-runBtn">Run Skill</span> →
-    </button>
+  <div id="importSkillModal" class="modal-root" aria-hidden="true">
+    <div class="modal-backdrop" id="importSkillBackdrop"></div>
+    <div class="modal-panel" role="dialog" aria-labelledby="importSkillTitleEl">
+      <div class="modal-title" id="importSkillTitleEl">Import Cursor skill</div>
+      <textarea id="importSkillTextarea" class="modal-textarea" spellcheck="false" placeholder=""></textarea>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn secondary" id="importSkillCancelBtn">Cancel</button>
+        <button type="button" class="pill-btn primary" id="importSkillSaveBtn">Save</button>
+      </div>
+    </div>
   </div>
 
 </div><!-- /app -->
@@ -340,6 +555,21 @@ const LANGS = {
       disconnectBtn: 'Disconnect',
       connectingBtn: 'Connecting…',
       offline: 'Offline', live: 'Live', error: 'Error', connecting: 'Connecting…',
+      sectionCursorSkills: 'Cursor skills',
+      cursorSkillsRefresh: 'Refresh',
+      cursorSkillsImport: 'Import…',
+      cursorSkillsLoading: 'Loading Cursor skills…',
+      cursorSkillsEmpty: 'No Cursor skills yet — refresh or import.',
+      cursorSkillsOk: 'Loaded {n} skill(s) from API.',
+      cursorSkillsErr: 'Skills API unavailable (try npm run skills-server on port 3056, or add GET /api/cursor-skills to your relay on the WebSocket port).',
+      importSkillTitle: 'Import Cursor skill',
+      importSkillSave: 'Save',
+      importSkillCancel: 'Cancel',
+      importSkillPlaceholder: 'Paste full SKILL.md (optional YAML frontmatter: name, description)…',
+      cursorSkillsIntro: 'Fetch skills via GET /api/cursor-skills (WebSocket port or 3056 — run npm run skills-server), or paste SKILL.md to import. Imports persist in Figma.',
+      sectionAgentChat: 'Agent chat',
+      agentChatEmpty: 'Replies from Cursor on this channel appear here. Run a prompt below — your relay must forward assistant text to the plugin.',
+      clearAgentChat: 'Clear chat',
     },
     groups: {
       document: 'Document & Selection', annotations: 'Annotations',
@@ -411,6 +641,20 @@ const LANGS = {
       disconnectBtn: '切断',
       connectingBtn: '接続中…',
       offline: 'オフライン', live: '接続済み', error: 'エラー', connecting: '接続中…',
+      sectionCursorSkills: 'Cursor スキル',
+      cursorSkillsRefresh: '更新',
+      cursorSkillsImport: 'インポート…',
+      cursorSkillsLoading: 'スキルを読み込み中…',
+      cursorSkillsEmpty: 'スキルがありません。更新またはインポートしてください。',
+      cursorSkillsOk: 'API から {n} 件のスキルを読み込みました。',
+      cursorSkillsErr: 'スキル API に接続できません（npm run skills-server など）。',
+      importSkillTitle: 'スキルをインポート',
+      importSkillSave: '保存',
+      importSkillCancel: 'キャンセル',
+      importSkillPlaceholder: 'SKILL.md 全文を貼り付け（frontmatter: name, description 任意）…',
+      sectionAgentChat: 'エージェント',
+      agentChatEmpty: 'このチャンネルで Cursor からの返信がここに表示されます。リレーがアシスタントのテキストをプラグインに転送する必要があります。',
+      clearAgentChat: 'チャットを消去',
     },
     groups: {
       document: 'ドキュメント & セレクション', annotations: 'アノテーション',
@@ -482,6 +726,20 @@ const LANGS = {
       disconnectBtn: '연결 해제',
       connectingBtn: '연결 중…',
       offline: '오프라인', live: '연결됨', error: '오류', connecting: '연결 중…',
+      sectionCursorSkills: 'Cursor 스킬',
+      cursorSkillsRefresh: '새로고침',
+      cursorSkillsImport: '가져오기…',
+      cursorSkillsLoading: '스킬 불러오는 중…',
+      cursorSkillsEmpty: '스킬이 없습니다. 새로고침하거나 가져오세요.',
+      cursorSkillsOk: 'API에서 스킬 {n}개를 불러왔습니다.',
+      cursorSkillsErr: '스킬 API에 연결할 수 없습니다(npm run skills-server 등).',
+      importSkillTitle: '스킬 가져오기',
+      importSkillSave: '저장',
+      importSkillCancel: '취소',
+      importSkillPlaceholder: 'SKILL.md 전체 붙여넣기(frontmatter: name, description 선택)…',
+      sectionAgentChat: '에이전트',
+      agentChatEmpty: '이 채널에서 Cursor의 답변이 여기에 표시됩니다. 릴레이가 어시스턴트 텍스트를 플러그인으로 보내야 합니다.',
+      clearAgentChat: '채팅 지우기',
     },
     groups: {
       document: '문서 & 선택', annotations: '주석',
@@ -497,7 +755,7 @@ const LANGS = {
       getNodesInfo:     ['📋 여러 노드 정보',      'get_nodes_info를 노드 ID: [NODE_ID_1, NODE_ID_2]로 호출하여 각 속성을 반환해 주세요.'],
       focusNode:        ['🎯 노드 포커스',         'set_focus를 노드 ID: [NODE_ID]로 호출하여 선택하고 뷰포트를 스크롤해 주세요.'],
       setSelection:     ['✅ 선택 설정',           'set_selections를 노드 ID: [NODE_ID_1, NODE_ID_2]로 호출하여 모두 선택하고 뷰포트에 표시해 주세요.'],
-      getAnnotations:   ['📖 주석 가져오기',       'get_annotations를 호출하여 현재 문서의 모든 주석을 가져와 주세요.'],
+      getAnnotations:   ['📖 주석 가져오기',       '선택된 아이템에 get_annotations를 호출하여 현재 문서의 모든 주석을 가져와 주세요.'],
       setAnnotation:    ['📌 주석 설정',           'set_annotation을 선택한 노드에 호출하여 레이블 "컴포넌트 목적과 동작을 설명하세요"를 설정해 주세요. 마크다운 지원.'],
       batchAnnotations: ['📌📌 일괄 주석',         'set_multiple_annotations를 호출하여 여러 노드에 일괄로 주석을 만드세요. {nodeId, label} 배열을 제공해 주세요.'],
       scanNodeTypes:    ['🔍 노드 유형 스캔',       'scan_nodes_by_types를 호출하여 노드 유형: [TEXT, FRAME, COMPONENT]를 현재 선택에서 찾아 주세요.'],
@@ -553,6 +811,20 @@ const LANGS = {
       disconnectBtn: '断开',
       connectingBtn: '连接中…',
       offline: '离线', live: '已连接', error: '错误', connecting: '连接中…',
+      sectionCursorSkills: 'Cursor 技能',
+      cursorSkillsRefresh: '刷新',
+      cursorSkillsImport: '导入…',
+      cursorSkillsLoading: '正在加载技能…',
+      cursorSkillsEmpty: '暂无技能 — 请刷新或导入。',
+      cursorSkillsOk: '已从 API 加载 {n} 个技能。',
+      cursorSkillsErr: '无法连接技能 API（可运行 npm run skills-server）。',
+      importSkillTitle: '导入 Cursor 技能',
+      importSkillSave: '保存',
+      importSkillCancel: '取消',
+      importSkillPlaceholder: '粘贴完整 SKILL.md（可选 YAML：name, description）…',
+      sectionAgentChat: 'Agent 对话',
+      agentChatEmpty: '此频道上 Cursor 的回复会显示在这里。中继需将助手文本转发到插件。',
+      clearAgentChat: '清空对话',
     },
     groups: {
       document: '文档 & 选择', annotations: '标注',
@@ -624,6 +896,20 @@ const LANGS = {
       disconnectBtn: 'Desconectar',
       connectingBtn: 'Conectando…',
       offline: 'Sin conexión', live: 'Conectado', error: 'Error', connecting: 'Conectando…',
+      sectionCursorSkills: 'Skills de Cursor',
+      cursorSkillsRefresh: 'Actualizar',
+      cursorSkillsImport: 'Importar…',
+      cursorSkillsLoading: 'Cargando skills…',
+      cursorSkillsEmpty: 'Sin skills — actualiza o importa.',
+      cursorSkillsOk: 'Cargadas {n} skills desde la API.',
+      cursorSkillsErr: 'API de skills no disponible (ej. npm run skills-server).',
+      importSkillTitle: 'Importar skill',
+      importSkillSave: 'Guardar',
+      importSkillCancel: 'Cancelar',
+      importSkillPlaceholder: 'Pega SKILL.md completo (frontmatter opcional: name, description)…',
+      sectionAgentChat: 'Chat del agente',
+      agentChatEmpty: 'Las respuestas de Cursor en este canal aparecen aquí. El relay debe reenviar el texto del asistente al plugin.',
+      clearAgentChat: 'Borrar chat',
     },
     groups: {
       document: 'Documento & Selección', annotations: 'Anotaciones',
@@ -695,6 +981,20 @@ const LANGS = {
       disconnectBtn: 'Déconnecter',
       connectingBtn: 'Connexion…',
       offline: 'Hors ligne', live: 'Connecté', error: 'Erreur', connecting: 'Connexion…',
+      sectionCursorSkills: 'Skills Cursor',
+      cursorSkillsRefresh: 'Actualiser',
+      cursorSkillsImport: 'Importer…',
+      cursorSkillsLoading: 'Chargement des skills…',
+      cursorSkillsEmpty: 'Aucun skill — actualisez ou importez.',
+      cursorSkillsOk: '{n} skill(s) chargé(s) depuis l’API.',
+      cursorSkillsErr: 'API skills indisponible (ex. npm run skills-server).',
+      importSkillTitle: 'Importer un skill',
+      importSkillSave: 'Enregistrer',
+      importSkillCancel: 'Annuler',
+      importSkillPlaceholder: 'Collez le SKILL.md complet (frontmatter optionnel : name, description)…',
+      sectionAgentChat: 'Discussion agent',
+      agentChatEmpty: 'Les réponses de Cursor sur ce canal s’affichent ici. Le relais doit transmettre le texte de l’assistant au plugin.',
+      clearAgentChat: 'Effacer la discussion',
     },
     groups: {
       document: 'Document & Sélection', annotations: 'Annotations',
@@ -768,7 +1068,14 @@ const GROUPS = [
 // ════════════════════════════════════════════════════════════════
 //  Runtime state
 // ════════════════════════════════════════════════════════════════
-let currentLang = localStorage.getItem('acc-lang') || 'en';
+function storageGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function storageSet(key, val) {
+  try { localStorage.setItem(key, val); } catch (e) { /* iframe / privacy */ }
+}
+
+let currentLang = storageGet('acc-lang') || 'en';
 let activeChip  = null;
 
 // ── WebSocket state (same structure as original plugin) ──
@@ -784,6 +1091,249 @@ const state = {
   lastWsErrorDetail: null,
 };
 
+var relayCursorSkills = [];
+var customImportedSkills = [];
+var relayFetchAttempted = false;
+window.__cursorSkillBodies = window.__cursorSkillBodies || {};
+
+function uiFallback(key) {
+  var u = (LANGS[currentLang] || LANGS.en).ui;
+  return u[key] || LANGS.en.ui[key] || '';
+}
+
+var CHAT_MAX_LEN = 14000;
+function truncateChatText(s, max) {
+  if (s == null) return '';
+  var t = String(s);
+  if (t.length <= max) return t;
+  return t.slice(0, max) + '\n…';
+}
+
+function appendChatMessage(role, text) {
+  if (text == null || !String(text).trim()) return;
+  var log = document.getElementById('agentChatLog');
+  if (!log) return;
+  var empty = document.getElementById('agentChatEmpty');
+  if (empty) empty.remove();
+  var div = document.createElement('div');
+  div.className = 'chat-bubble chat-bubble-' + role;
+  div.textContent = String(text).trim();
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function clearAgentChat() {
+  var log = document.getElementById('agentChatLog');
+  if (!log) return;
+  log.innerHTML = '';
+  var empty = document.createElement('div');
+  empty.className = 'agent-chat-empty';
+  empty.id = 'agentChatEmpty';
+  empty.textContent = uiFallback('agentChatEmpty');
+  log.appendChild(empty);
+}
+
+/** Best-effort: show assistant text from relay without treating Figma commands as chat. */
+function relayTryAppendChatFromPayload(payload) {
+  if (payload.type === 'system' || payload.type === 'error') return;
+  if (typeof payload.text === 'string' && payload.text.trim()) {
+    appendChatMessage('agent', truncateChatText(payload.text.trim(), CHAT_MAX_LEN));
+    return;
+  }
+  var m = payload.message;
+  if (m == null || m === undefined) return;
+  if (typeof m === 'string') {
+    appendChatMessage('agent', truncateChatText(m, CHAT_MAX_LEN));
+    return;
+  }
+  if (typeof m !== 'object') return;
+  if (m.command) return;
+  if (m.type === 'progress_update' || m.type === 'progress-update') return;
+  if (m.type === 'user-prompt') return;
+  if (
+    m.result !== undefined &&
+    typeof m.result === 'object' &&
+    m.result !== null &&
+    m.error === undefined &&
+    !m.text &&
+    !m.content &&
+    !m.role
+  ) {
+    return;
+  }
+
+  if ((m.role === 'assistant' || m.role === 'model') && m.content != null) {
+    var c = m.content;
+    if (typeof c === 'string') appendChatMessage('agent', truncateChatText(c, CHAT_MAX_LEN));
+    else appendChatMessage('agent', truncateChatText(JSON.stringify(c), 8000));
+    return;
+  }
+  var keys = ['text', 'message', 'response', 'answer', 'body', 'delta', 'output'];
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (typeof m[k] === 'string' && m[k].trim()) {
+      appendChatMessage('agent', truncateChatText(m[k].trim(), CHAT_MAX_LEN));
+      return;
+    }
+  }
+  if (typeof m.content === 'string' && m.content.trim()) {
+    appendChatMessage('agent', truncateChatText(m.content.trim(), CHAT_MAX_LEN));
+    return;
+  }
+  if (m.choices && m.choices[0] && m.choices[0].message && typeof m.choices[0].message.content === 'string') {
+    appendChatMessage('agent', truncateChatText(m.choices[0].message.content, CHAT_MAX_LEN));
+    return;
+  }
+}
+
+function parseImportSkillMarkdown(raw) {
+  var body = raw;
+  var meta = {};
+  var m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+  if (m) {
+    var fm = m[1];
+    body = m[2];
+    var lines = fm.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var kv = lines[i].match(/^(\w+):\s*(.*)$/);
+      if (kv) meta[kv[1].toLowerCase()] = kv[2].trim().replace(/^["']|["']$/g, '');
+    }
+  }
+  var name = meta.name || meta.title || 'Imported skill';
+  return {
+    id: 'import_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    name: name,
+    description: meta.description || '',
+    body: (body || '').trim()
+  };
+}
+
+function renderMergedCursorSkills() {
+  var box = document.getElementById('cursorSkillsContainer');
+  if (!box) return;
+  box.innerHTML = '';
+  var byId = new Map();
+  var i;
+  for (i = 0; i < relayCursorSkills.length; i++) {
+    var s = relayCursorSkills[i];
+    if (s && s.id != null) byId.set(String(s.id), s);
+  }
+  for (i = 0; i < customImportedSkills.length; i++) {
+    var c = customImportedSkills[i];
+    if (c && c.id != null && !byId.has(String(c.id))) byId.set(String(c.id), c);
+  }
+  var merged = Array.from(byId.values());
+  merged.sort(function (a, b) {
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
+  for (i = 0; i < merged.length; i++) {
+    var sk = merged[i];
+    var sid = String(sk.id);
+    window.__cursorSkillBodies[sid] = sk.body || '';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip';
+    btn.setAttribute('data-cursor-skill-ref', sid);
+    btn.dataset.skillKey = 'cursor:' + sid;
+    btn.textContent = sk.name || 'Skill';
+    if (sk.description) btn.title = sk.description;
+    (function (b) {
+      b.addEventListener('click', function () { selectSkill(b); });
+    })(btn);
+    box.appendChild(btn);
+  }
+}
+
+function fetchCursorSkillsFromRelay() {
+  var hint = document.getElementById('cursorSkillsHint');
+  var port = state.serverPort || 3055;
+  var urls = [
+    'http://localhost:' + port + '/api/cursor-skills',
+    'http://localhost:3056/api/cursor-skills'
+  ];
+  relayFetchAttempted = true;
+  if (hint) hint.textContent = uiFallback('cursorSkillsLoading');
+
+  function finishOk(list) {
+    relayCursorSkills = list;
+    if (hint) {
+      if (list.length === 0) hint.textContent = uiFallback('cursorSkillsEmpty');
+      else hint.textContent = uiFallback('cursorSkillsOk').replace(/\{n\}/g, String(list.length));
+    }
+    renderMergedCursorSkills();
+  }
+  function finishErr() {
+    relayCursorSkills = [];
+    if (hint) hint.textContent = uiFallback('cursorSkillsErr');
+    renderMergedCursorSkills();
+  }
+
+  var tryIdx = 0;
+  function tryNext() {
+    if (tryIdx >= urls.length) {
+      finishErr();
+      return;
+    }
+    var url = urls[tryIdx++];
+    fetch(url, { method: 'GET' })
+      .then(function (res) {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.skills)) throw new Error('bad json');
+        var list = data.skills.map(function (s) {
+          return {
+            id: s.id || 'relay_' + Math.random().toString(36).slice(2),
+            name: s.name || 'Skill',
+            description: s.description || '',
+            body: s.body || ''
+          };
+        });
+        finishOk(list);
+      })
+      .catch(function () { tryNext(); });
+  }
+  tryNext();
+}
+
+function openImportSkillModal() {
+  var m = document.getElementById('importSkillModal');
+  var ta = document.getElementById('importSkillTextarea');
+  if (ta) ta.value = '';
+  if (m) {
+    m.classList.add('is-open');
+    m.setAttribute('aria-hidden', 'false');
+  }
+  setLangMenuOpen(false);
+  if (ta) setTimeout(function () { ta.focus(); }, 50);
+}
+
+function closeImportSkillModal() {
+  var m = document.getElementById('importSkillModal');
+  if (m) {
+    m.classList.remove('is-open');
+    m.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function persistCustomSkillsToMain() {
+  parent.postMessage({ pluginMessage: { type: 'save-custom-skills', skills: customImportedSkills } }, '*');
+}
+
+function saveImportedSkillFromModal() {
+  var ta = document.getElementById('importSkillTextarea');
+  if (!ta) return;
+  var raw = ta.value.trim();
+  if (!raw) return;
+  var sk = parseImportSkillMarkdown(raw);
+  customImportedSkills.push(sk);
+  persistCustomSkillsToMain();
+  closeImportSkillModal();
+  renderMergedCursorSkills();
+  parent.postMessage({ pluginMessage: { type: 'notify', message: 'Imported: ' + sk.name } }, '*');
+}
+
 function setConnectingVisuals(on) {
   var row = document.getElementById('connRowMain');
   var btn = document.getElementById('connectBtn');
@@ -794,19 +1344,44 @@ function setConnectingVisuals(on) {
 }
 
 // ════════════════════════════════════════════════════════════════
-//  Populate language selector
+//  Language menu (custom — native <select> is unreliable in Figma UI)
 // ════════════════════════════════════════════════════════════════
-function buildLangSelector() {
-  const sel = document.getElementById('langSelect');
-  if (!sel) return;
-  sel.innerHTML = '';
-  Object.entries(LANGS).forEach(([code, def]) => {
-    const opt = document.createElement('option');
-    opt.value = code;
-    opt.textContent = `${def.meta.flag} ${def.meta.nativeName}`;
-    if (code === currentLang) opt.selected = true;
-    sel.appendChild(opt);
+function setLangMenuOpen(open) {
+  var menu = document.getElementById('langMenu');
+  var btn = document.getElementById('langMenuBtn');
+  if (menu) menu.classList.toggle('is-open', !!open);
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function toggleLangMenu() {
+  var menu = document.getElementById('langMenu');
+  var open = menu && menu.classList.contains('is-open');
+  setLangMenuOpen(!open);
+}
+
+function updateLangButtonLabel() {
+  var el = document.getElementById('langMenuLabel');
+  if (!el) return;
+  var def = LANGS[currentLang] || LANGS.en;
+  el.textContent = def.meta.flag + ' ' + def.meta.nativeName;
+}
+
+function buildLangMenu() {
+  var menu = document.getElementById('langMenu');
+  if (!menu) return;
+  menu.innerHTML = '';
+  Object.entries(LANGS).forEach(function (entry) {
+    var code = entry[0];
+    var def = entry[1];
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lang-menu-item' + (code === currentLang ? ' is-active' : '');
+    b.setAttribute('data-lang', code);
+    b.setAttribute('role', 'option');
+    b.textContent = def.meta.flag + ' ' + def.meta.nativeName;
+    menu.appendChild(b);
   });
+  updateLangButtonLabel();
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -815,6 +1390,7 @@ function buildLangSelector() {
 function renderSkills() {
   const lang  = LANGS[currentLang] || LANGS.en;
   const container = document.getElementById('skillsContainer');
+  if (!container) return;
   container.innerHTML = '';
   activeChip = null;
 
@@ -858,33 +1434,59 @@ function applyUIStrings() {
   const lang = LANGS[currentLang] || LANGS.en;
   const u    = lang.ui;
 
-  document.getElementById('t-brandSub').textContent      = u.brandSub;
-  document.getElementById('t-sectionSkills').textContent  = u.sectionSkills;
-  document.getElementById('t-sectionPrompt').textContent  = u.sectionPrompt;
-  document.getElementById('t-promptLabel').textContent    = u.promptLabel;
-  document.getElementById('t-clearBtn').textContent       = u.clearBtn;
-  document.getElementById('t-runBtn').textContent         = u.runBtn;
-  document.getElementById('t-hint').textContent           = u.hint;
-  document.getElementById('promptInput').placeholder      = u.placeholder;
-  document.getElementById('channelInput').placeholder     = u.channelPH;
+  var el;
+  el = document.getElementById('t-brandSub');       if (el) el.textContent = u.brandSub;
+  el = document.getElementById('t-sectionSkills'); if (el) el.textContent = u.sectionSkills;
+  el = document.getElementById('t-sectionPrompt'); if (el) el.textContent = u.sectionPrompt;
+  el = document.getElementById('t-promptLabel');   if (el) el.textContent = u.promptLabel;
+  el = document.getElementById('t-clearBtn');      if (el) el.textContent = u.clearBtn;
+  el = document.getElementById('t-runBtn');        if (el) el.textContent = u.runBtn;
+  el = document.getElementById('t-hint');         if (el) el.textContent = u.hint;
+  el = document.getElementById('promptInput');    if (el) el.placeholder = u.placeholder;
+  el = document.getElementById('channelInput');   if (el) el.placeholder = u.channelPH;
   var connectBtnEl = document.getElementById('connectBtn');
   if (connectBtnEl && !connectBtnEl.classList.contains('is-busy')) {
     connectBtnEl.textContent = u.connectBtn;
   }
-  document.getElementById('disconnectBtn').textContent    = u.disconnectBtn;
-  document.getElementById('joinBtn').textContent          = u.joinBtn;
+  el = document.getElementById('disconnectBtn'); if (el) el.textContent = u.disconnectBtn;
+  el = document.getElementById('joinBtn');       if (el) el.textContent = u.joinBtn;
 
-  // Status badge text uses the current connection state label
   const badge = document.getElementById('statusBadge');
-  const stateClass = [...badge.classList].find(c => ['connected','error','connecting'].includes(c));
-  const labelMap = { connected: u.live, error: u.error, connecting: u.connecting };
-  document.getElementById('statusLabel').textContent = labelMap[stateClass] || u.offline;
+  const labelEl = document.getElementById('statusLabel');
+  if (badge && labelEl) {
+    const stateClass = [...badge.classList].find(c => ['connected','error','connecting'].includes(c));
+    const labelMap = { connected: u.live, error: u.error, connecting: u.connecting };
+    labelEl.textContent = labelMap[stateClass] || u.offline;
+  }
 
-  // Footer label (do not overwrite connection error detail)
   const clientLabel = document.getElementById('clientIdLabel');
-  if (!clientLabel.classList.contains('connected') && !clientLabel.classList.contains('error')) {
+  if (clientLabel && !clientLabel.classList.contains('connected') && !clientLabel.classList.contains('error')) {
     clientLabel.textContent = u.notConnected;
   }
+
+  el = document.getElementById('t-sectionCursorSkills');
+  if (el) el.textContent = u.sectionCursorSkills || LANGS.en.ui.sectionCursorSkills;
+  el = document.getElementById('refreshCursorSkillsBtn');
+  if (el) el.textContent = u.cursorSkillsRefresh || LANGS.en.ui.cursorSkillsRefresh;
+  el = document.getElementById('importSkillOpenBtn');
+  if (el) el.textContent = u.cursorSkillsImport || LANGS.en.ui.cursorSkillsImport;
+  el = document.getElementById('importSkillTitleEl');
+  if (el) el.textContent = u.importSkillTitle || LANGS.en.ui.importSkillTitle;
+  el = document.getElementById('importSkillCancelBtn');
+  if (el) el.textContent = u.importSkillCancel || LANGS.en.ui.importSkillCancel;
+  el = document.getElementById('importSkillSaveBtn');
+  if (el) el.textContent = u.importSkillSave || LANGS.en.ui.importSkillSave;
+  el = document.getElementById('importSkillTextarea');
+  if (el) el.placeholder = u.importSkillPlaceholder || LANGS.en.ui.importSkillPlaceholder;
+  var csh = document.getElementById('cursorSkillsHint');
+  if (csh && !relayFetchAttempted) csh.textContent = u.cursorSkillsIntro || LANGS.en.ui.cursorSkillsIntro || '';
+
+  el = document.getElementById('t-sectionAgentChat');
+  if (el) el.textContent = u.sectionAgentChat || LANGS.en.ui.sectionAgentChat;
+  el = document.getElementById('clearChatBtn');
+  if (el) el.textContent = u.clearAgentChat || LANGS.en.ui.clearAgentChat;
+  var ace = document.getElementById('agentChatEmpty');
+  if (ace) ace.textContent = u.agentChatEmpty || LANGS.en.ui.agentChatEmpty;
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -893,16 +1495,15 @@ function applyUIStrings() {
 function setLang(code) {
   if (!LANGS[code]) code = 'en';
   currentLang = code;
-  localStorage.setItem('acc-lang', code);
+  storageSet('acc-lang', code);
 
-  var sel = document.getElementById('langSelect');
-  if (sel) sel.value = code;
-
-  // Update html lang attr for accessibility
   document.documentElement.lang = code;
 
+  buildLangMenu();
+  setLangMenuOpen(false);
   applyUIStrings();
   renderSkills();
+  renderMergedCursorSkills();
 }
 
 function handleLangChange(code) { setLang(code); }
@@ -915,12 +1516,18 @@ function selectSkill(chip) {
   activeChip = chip;
   chip.classList.add('active');
 
-  const prompt = chip.dataset.prompt || '';
+  var prompt = chip.dataset.prompt || '';
+  var cref = chip.getAttribute('data-cursor-skill-ref');
+  if (cref && window.__cursorSkillBodies && window.__cursorSkillBodies[cref]) {
+    prompt = window.__cursorSkillBodies[cref];
+  }
   const ta = document.getElementById('promptInput');
+  if (!ta) return;
   ta.value = prompt;
   ta.focus();
   ta.setSelectionRange(prompt.length, prompt.length);
-  document.getElementById('promptCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  var pc = document.getElementById('promptCard');
+  if (pc) pc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function clearPrompt() {
@@ -942,6 +1549,7 @@ function runSkill() {
     return;
   }
   if (state.connected && state.socket && state.channel) {
+    appendChatMessage('user', prompt);
     const msgId = 'ui_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
     state.socket.send(JSON.stringify({
       type: 'message',
@@ -1095,6 +1703,7 @@ async function handleSocketMessage(payload) {
   if (data.command) {
     try {
       state.activeRequestId = data.id;
+      appendChatMessage('system', '→ ' + data.command);
       parent.postMessage({
         pluginMessage: {
           type: 'execute-command',
@@ -1106,7 +1715,10 @@ async function handleSocketMessage(payload) {
     } catch (error) {
       sendErrorResponse(data.id, error.message || 'Error executing command');
     }
+    return;
   }
+
+  relayTryAppendChatFromPayload(payload);
 }
 
 function sendSuccessResponse(id, result) {
@@ -1204,6 +1816,7 @@ function updateConnectionUI(status, channelName, errorDetail) {
     clientLabel.classList.remove('error');
     channelRow.style.opacity       = '1';
     channelRow.style.pointerEvents = 'auto';
+    fetchCursorSkillsFromRelay();
   } else {
     connectBtn.style.display    = '';
     connectBtn.textContent      = u.connectBtn;
@@ -1224,6 +1837,11 @@ function updateConnectionUI(status, channelName, errorDetail) {
       clientLabel.textContent = u.notConnected;
       clientLabel.classList.remove('error');
     }
+    relayCursorSkills = [];
+    relayFetchAttempted = false;
+    renderMergedCursorSkills();
+    var csh = document.getElementById('cursorSkillsHint');
+    if (csh) csh.textContent = uiFallback('cursorSkillsIntro');
   }
 }
 
@@ -1236,7 +1854,7 @@ window.onmessage = (event) => {
 
   switch (msg.type) {
     case 'init-locale': {
-      const saved = localStorage.getItem('acc-lang');
+      const saved = storageGet('acc-lang');
       if (!saved) setLang(msg.locale);
       break;
     }
@@ -1245,20 +1863,37 @@ window.onmessage = (event) => {
       break;
     case 'command-result':
       sendSuccessResponse(msg.id, msg.result);
+      try {
+        var rs = typeof msg.result === 'string' ? msg.result : JSON.stringify(msg.result);
+        appendChatMessage('system', '✓ ' + truncateChatText(rs, 1200));
+      } catch (e) {}
       break;
     case 'command-error':
       sendErrorResponse(msg.id, msg.error);
+      appendChatMessage('system', '✗ ' + truncateChatText(String(msg.error || 'error'), 600));
       break;
     case 'command_progress':
       sendProgressUpdateToServer(msg);
+      break;
+    case 'custom-skills-data':
+      customImportedSkills = Array.isArray(msg.skills) ? msg.skills : [];
+      renderMergedCursorSkills();
+      break;
+    case 'custom-skills-saved':
+      if (!msg.ok) {
+        parent.postMessage({
+          pluginMessage: { type: 'notify', message: 'Could not save imported skills (too large or invalid).' },
+        }, '*');
+      }
       break;
   }
 };
 
 function setStatus(statusClass, label) {
   const badge = document.getElementById('statusBadge');
-  badge.className = 'status-badge ' + statusClass;
-  document.getElementById('statusLabel').textContent = label;
+  const labelEl = document.getElementById('statusLabel');
+  if (badge) badge.className = 'status-badge ' + statusClass;
+  if (labelEl) labelEl.textContent = label;
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -1266,6 +1901,10 @@ function setStatus(statusClass, label) {
 // ════════════════════════════════════════════════════════════════
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); runSkill(); }
+  if (e.key === 'Escape') {
+    setLangMenuOpen(false);
+    closeImportSkillModal();
+  }
 });
 
 // ════════════════════════════════════════════════════════════════
@@ -1278,7 +1917,62 @@ document.addEventListener('keydown', (e) => {
   var root = document.querySelector('.app');
   if (!root) return;
   root.addEventListener('click', function (ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    var t = ev.target;
+
+    var langOpt = t.closest && t.closest('.lang-menu-item');
+    if (langOpt && root.contains(langOpt)) {
+      ev.preventDefault();
+      var code = langOpt.getAttribute('data-lang');
+      if (code) handleLangChange(code);
+      setLangMenuOpen(false);
+      return;
+    }
+
+    if (t.closest && t.closest('#langMenuBtn')) {
+      ev.preventDefault();
+      toggleLangMenu();
+      return;
+    }
+
+    var menu = document.getElementById('langMenu');
+    if (menu && menu.classList.contains('is-open')) {
+      var insideMenu = t.closest && t.closest('#langMenu');
+      var onLangBtn = t.closest && t.closest('#langMenuBtn');
+      if (!insideMenu && !onLangBtn) setLangMenuOpen(false);
+    }
+
+    if (t.closest && t.closest('#importSkillBackdrop')) {
+      ev.preventDefault();
+      closeImportSkillModal();
+      return;
+    }
+    if (t.closest && t.closest('#importSkillSaveBtn')) {
+      ev.preventDefault();
+      saveImportedSkillFromModal();
+      return;
+    }
+    if (t.closest && t.closest('#importSkillCancelBtn')) {
+      ev.preventDefault();
+      closeImportSkillModal();
+      return;
+    }
+    if (t.closest && t.closest('#importSkillOpenBtn')) {
+      ev.preventDefault();
+      openImportSkillModal();
+      return;
+    }
+    if (t.closest && t.closest('#refreshCursorSkillsBtn')) {
+      ev.preventDefault();
+      fetchCursorSkillsFromRelay();
+      return;
+    }
+    if (t.closest && t.closest('#clearChatBtn')) {
+      ev.preventDefault();
+      clearAgentChat();
+      return;
+    }
+
+    var btn = t.closest && t.closest('button');
     if (!btn || !root.contains(btn)) return;
     var id = btn.id;
     if (id === 'connectBtn') {
@@ -1298,20 +1992,9 @@ document.addEventListener('keydown', (e) => {
       runSkill();
     }
   });
-  var langSel = document.getElementById('langSelect');
-  if (langSel) {
-    function onLangInput() {
-      var v = langSel.value;
-      if (v === currentLang) return;
-      handleLangChange(v);
-    }
-    langSel.addEventListener('change', onLangInput);
-    langSel.addEventListener('input', onLangInput);
-  }
 })();
 
 try {
-  buildLangSelector();
   setLang(currentLang);
 } catch (err) {
   console.error('[Cursor_Talk_to_Figma_nextgen] UI init failed:', err);
@@ -1320,6 +2003,7 @@ try {
 }
 
 parent.postMessage({ pluginMessage: { type: 'ready' } }, '*');  // triggers code.ts locale reply
+parent.postMessage({ pluginMessage: { type: 'get-custom-skills' } }, '*');
 </script>
 </body>
 </html>

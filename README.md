@@ -15,6 +15,7 @@ Built on [grab/cursor-talk-to-figma-mcp](https://github.com/grab/cursor-talk-to-
 - **Real-time WebSocket bridge** — Connects directly to the cursor-talk-to-figma-mcp relay server on `localhost:3055`
 - **Multi-language UI** — Auto-detects your Figma locale. Supports English, Japanese, Korean, Chinese, Spanish, and French
 - **Airbnb-inspired design** — Clean light-mode interface with Plus Jakarta Sans, warm neutrals, and rose accent
+- **Cursor skills in the plugin** — Load `SKILL.md` files from disk via a small local HTTP API, or paste/import skills; stored imports persist in Figma (no Cursor window required to pick a prompt)
 
 ## Architecture
 
@@ -24,13 +25,16 @@ Cursor (MCP Agent)
 cursor-talk-to-figma-mcp server (:3055)
     ↕ WebSocket
 ui.html (browser iframe) ←→ code.ts (Figma sandbox)
-                                  ↕
-                            Figma Plugin API
+         ↕ HTTP GET (optional)              ↕
+cursor-skills-http (:3056)            Figma clientStorage
+    ↕ read-only fs
+~/.cursor/skills, ~/.codex/skills
 ```
 
 - `ui.html` manages the WebSocket connection and renders the UI
 - `code.ts` is a pure Figma API executor — receives commands, calls Figma APIs, returns results
 - The WebSocket protocol matches the grab repo exactly (`type: "join"`, `type: "message"` with channel routing)
+- **Cursor skills:** the plugin calls `GET /api/cursor-skills` on **`localhost`** — first on the **same port as the WebSocket** (if your relay adds that route), then on **3056** via the bundled `scripts/cursor-skills-http.mjs`. Responses are **not** sent through the agent channel (only HTTP). Figma’s manifest allows `http://localhost` patterns only (not numeric `127.0.0.1`).
 
 ## Prerequisites
 
@@ -51,10 +55,10 @@ npm install
 ### 2. Build
 
 ```bash
-npx tsc
+npm run build
 ```
 
-This compiles `code.ts` into `code.js`.
+This transpiles `code.ts` into `code.js` (see `package.json`).
 
 ### 3. Load in Figma
 
@@ -66,11 +70,30 @@ This compiles `code.ts` into `code.js`.
 ### 4. Connect to Cursor
 
 1. Start the cursor-talk-to-figma-mcp WebSocket server (default port 3055)
-2. In the plugin, click **Connect**
-3. Enter a channel name (e.g. `figma-dev`) and click **Join**
-4. Open Cursor and connect to the same channel
+2. (Optional) Start the **skills HTTP server** so the plugin can list Cursor/Codex skills from disk:
 
-### 5. Use skill chips
+   ```bash
+   npm run skills-server
+   ```
+
+   Defaults: listens on **3056**, scans `~/.cursor/skills` and `~/.codex/skills`. Override with:
+
+   - `CURSOR_SKILLS_HTTP_PORT` — port (default `3056`)
+   - `CURSOR_SKILLS_PATHS` — extra roots, separated by `:` or `;` (e.g. `/path/to/project/.cursor/skills`)
+
+   If you add `GET /api/cursor-skills` to your relay on port **3055**, the plugin will use that first and you may not need the companion server.
+
+3. In the plugin, click **Connect**
+4. Enter a channel name (e.g. `figma-dev`) and click **Join**
+5. Open Cursor and connect to the same channel
+
+### 5. Cursor skills (without opening Cursor)
+
+1. After **Join**, the plugin tries to **refresh** skills from the HTTP API (or use **Refresh** manually).
+2. Click a **Cursor skills** chip to load the skill body into the prompt area, then **Run Skill** as usual.
+3. Use **Import…** to paste a full `SKILL.md` (optional YAML frontmatter: `name`, `description`). Imports are saved in **Figma clientStorage** (~450KB cap).
+
+### 6. Use MCP skill chips
 
 1. Browse the 10 skill categories and click any chip
 2. The prompt textarea auto-fills with a template
@@ -96,10 +119,12 @@ This compiles `code.ts` into `code.js`.
 
 ```
 Cursor_Talk_to_Figma_nextgen/
-├── manifest.json       # Figma plugin manifest
+├── manifest.json       # Figma plugin manifest (incl. http://localhost:3055–3056 for skills API)
 ├── code.ts             # Figma sandbox — API executor (35+ commands)
 ├── code.js             # Compiled output (do not edit)
-├── ui.html             # Plugin UI — WebSocket + i18n + skill chips
+├── ui.html             # Plugin UI — WebSocket + i18n + MCP chips + Cursor skills
+├── scripts/
+│   └── cursor-skills-http.mjs   # Optional local GET /api/cursor-skills
 ├── package.json        # Dependencies & build script
 ├── tsconfig.json       # TypeScript config
 ├── icon.png            # Plugin icon (128x128)

@@ -1,7 +1,10 @@
-figma.showUI(__html__, { width: 420, height: 580, title: "Cursor_Talk_to_Figma_nextgen" });
+figma.showUI(__html__, { width: 780, height: 640, title: "Cursor_Talk_to_Figma_nextgen" });
 const state = {
     serverPort: 3055
 };
+const CUSTOM_SKILLS_STORAGE_KEY = "cursorSkillsV1";
+/** ~450KB JSON cap for Figma clientStorage safety */
+const CUSTOM_SKILLS_JSON_MAX = 450000;
 function generateCommandId() {
     return "cmd_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
 }
@@ -224,6 +227,41 @@ figma.ui.onmessage = async (msg) => {
     }
     if (msg.type === "notify") {
         figma.notify(msg.message || "Notification");
+        return;
+    }
+    if (msg.type === "get-custom-skills") {
+        const raw = await figma.clientStorage.getAsync(CUSTOM_SKILLS_STORAGE_KEY);
+        let skills = [];
+        try {
+            const parsed = typeof raw === "string" ? JSON.parse(raw || "[]") : [];
+            skills = Array.isArray(parsed) ? parsed : [];
+        }
+        catch (_) {
+            skills = [];
+        }
+        figma.ui.postMessage({ type: "custom-skills-data", skills });
+        return;
+    }
+    if (msg.type === "save-custom-skills") {
+        const arr = msg.skills;
+        if (!Array.isArray(arr)) {
+            figma.ui.postMessage({ type: "custom-skills-saved", ok: false });
+            return;
+        }
+        const sanitized = arr.slice(0, 200).map((s) => ({
+            id: String(s.id || "").slice(0, 120),
+            name: String(s.name || "Untitled").slice(0, 200),
+            description: String(s.description || "").slice(0, 500),
+            body: String(s.body || "").slice(0, 100000)
+        }));
+        const json = JSON.stringify(sanitized);
+        if (json.length > CUSTOM_SKILLS_JSON_MAX) {
+            figma.notify("Custom skills data is too large to save.");
+            figma.ui.postMessage({ type: "custom-skills-saved", ok: false });
+            return;
+        }
+        await figma.clientStorage.setAsync(CUSTOM_SKILLS_STORAGE_KEY, json);
+        figma.ui.postMessage({ type: "custom-skills-saved", ok: true });
         return;
     }
     if (msg.type === "close-plugin") {

@@ -32,9 +32,17 @@
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
-  html, body { width: 100%; height: 100%; background: var(--page); overflow: hidden; color: var(--body); }
+  /* Root overflow:hidden clips native <select> popups in embedded WebViews (Figma). Scroll only the skill list. */
+  html { height: 100%; overflow: visible; }
+  body {
+    width: 100%; height: 100%; margin: 0; overflow: visible;
+    background: var(--page); color: var(--body);
+  }
 
-  .app { display: flex; flex-direction: column; height: 100vh; background: var(--page); overflow: hidden; }
+  .app {
+    display: flex; flex-direction: column; height: 100%; min-height: 0;
+    max-height: 100%; background: var(--page); overflow: visible;
+  }
 
   /* ── Topbar ──────────────────────────────────────────────────── */
   .topbar {
@@ -52,10 +60,10 @@
   .brand-name { font-size: 12px; font-weight: 700; color: var(--dark); line-height: 1.2; white-space: nowrap; }
   .brand-sub  { font-size: 9px; font-weight: 500; color: var(--muted); line-height: 1.2; white-space: nowrap; }
 
-  .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; position: relative; z-index: 50; overflow: visible; }
 
   /* ── Language selector ────────────────────────────────────────── */
-  .lang-wrap { position: relative; display: flex; align-items: center; }
+  .lang-wrap { position: relative; display: flex; align-items: center; z-index: 51; overflow: visible; }
 
   .lang-select {
     appearance: none; -webkit-appearance: none;
@@ -121,8 +129,43 @@
   .pill-btn.secondary:hover { background: var(--surface-alt); }
   .pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+  /* Connect in progress — real feedback (not cosmetic success) */
+  .conn-row.is-connecting {
+    border-color: var(--amber);
+    animation: conn-row-pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes conn-row-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(224, 121, 18, 0.25); }
+    50%      { box-shadow: 0 0 0 4px rgba(224, 121, 18, 0.12); }
+  }
+  .pill-btn.is-busy {
+    position: relative;
+    padding-left: 22px;
+    pointer-events: none;
+  }
+  .pill-btn.is-busy::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin-top: -5px;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: btn-spin 0.7s linear infinite;
+  }
+  @keyframes btn-spin { to { transform: rotate(360deg); } }
+
+  .client-id-label.error { color: var(--crimson); font-weight: 600; }
+
   /* ── Scroll area ─────────────────────────────────────────────── */
-  .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .scroll-area {
+    flex: 1; min-height: 0;
+    overflow-y: auto; overflow-x: hidden; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
   .scroll-area::-webkit-scrollbar { width: 4px; }
   .scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
@@ -233,7 +276,7 @@
 
   <!-- ── Connection + Channel ──────────────────────────────────── -->
   <div class="conn-area">
-    <div class="conn-row">
+    <div class="conn-row" id="connRowMain">
       <span class="row-icon">⚡</span>
       <input class="conn-input" id="wsUrl" type="text" value="ws://localhost:3055" spellcheck="false" />
       <button class="pill-btn primary" id="connectBtn" type="button" data-i18n="connectBtn">Connect</button>
@@ -736,13 +779,26 @@ const state = {
   pendingRequests: new Map(),
   channel: null,
   activeRequestId: null,
+  joinAcknowledged: false,
+  userDisconnectRequested: false,
+  lastWsErrorDetail: null,
 };
+
+function setConnectingVisuals(on) {
+  var row = document.getElementById('connRowMain');
+  var btn = document.getElementById('connectBtn');
+  var input = document.getElementById('wsUrl');
+  if (row) row.classList.toggle('is-connecting', !!on);
+  if (btn) btn.classList.toggle('is-busy', !!on);
+  if (input) input.disabled = !!on;
+}
 
 // ════════════════════════════════════════════════════════════════
 //  Populate language selector
 // ════════════════════════════════════════════════════════════════
 function buildLangSelector() {
   const sel = document.getElementById('langSelect');
+  if (!sel) return;
   sel.innerHTML = '';
   Object.entries(LANGS).forEach(([code, def]) => {
     const opt = document.createElement('option');
@@ -811,7 +867,11 @@ function applyUIStrings() {
   document.getElementById('t-hint').textContent           = u.hint;
   document.getElementById('promptInput').placeholder      = u.placeholder;
   document.getElementById('channelInput').placeholder     = u.channelPH;
-  document.getElementById('connectBtn').textContent       = u.connectBtn;
+  var connectBtnEl = document.getElementById('connectBtn');
+  if (connectBtnEl && !connectBtnEl.classList.contains('is-busy')) {
+    connectBtnEl.textContent = u.connectBtn;
+  }
+  document.getElementById('disconnectBtn').textContent    = u.disconnectBtn;
   document.getElementById('joinBtn').textContent          = u.joinBtn;
 
   // Status badge text uses the current connection state label
@@ -820,9 +880,9 @@ function applyUIStrings() {
   const labelMap = { connected: u.live, error: u.error, connecting: u.connecting };
   document.getElementById('statusLabel').textContent = labelMap[stateClass] || u.offline;
 
-  // Not-connected footer label (only if disconnected)
+  // Footer label (do not overwrite connection error detail)
   const clientLabel = document.getElementById('clientIdLabel');
-  if (!clientLabel.classList.contains('connected')) {
+  if (!clientLabel.classList.contains('connected') && !clientLabel.classList.contains('error')) {
     clientLabel.textContent = u.notConnected;
   }
 }
@@ -835,8 +895,8 @@ function setLang(code) {
   currentLang = code;
   localStorage.setItem('acc-lang', code);
 
-  // Keep selector in sync
-  document.getElementById('langSelect').value = code;
+  var sel = document.getElementById('langSelect');
+  if (sel) sel.value = code;
 
   // Update html lang attr for accessibility
   document.documentElement.lang = code;
@@ -917,6 +977,9 @@ async function connectToServer(port) {
       return;
     }
 
+    state.userDisconnectRequested = false;
+    state.joinAcknowledged = false;
+    state.lastWsErrorDetail = null;
     state.serverPort = port;
     const wsUrl = 'ws://localhost:' + port;
 
@@ -925,6 +988,9 @@ async function connectToServer(port) {
     state.socket.onopen = () => {
       const channelName = generateChannelName();
       state.channel = channelName;
+
+      var foot = document.getElementById('clientIdLabel');
+      if (foot) foot.textContent = 'Joining channel…';
 
       state.socket.send(JSON.stringify({
         type: 'join',
@@ -938,8 +1004,10 @@ async function connectToServer(port) {
 
         if (data.type === 'system') {
           if (data.message && data.message.result) {
+            state.joinAcknowledged = true;
             state.connected = true;
             const channelName = data.channel;
+            setConnectingVisuals(false);
             updateConnectionUI('connected', channelName);
 
             parent.postMessage({
@@ -950,8 +1018,9 @@ async function connectToServer(port) {
             }, '*');
           }
         } else if (data.type === 'error') {
-          updateConnectionUI('error');
-          state.socket.close();
+          const detail = typeof data.message === 'string' ? data.message : 'Server rejected the request';
+          state.lastWsErrorDetail = detail;
+          try { state.socket.close(); } catch (e) {}
         }
 
         handleSocketMessage(data);
@@ -961,28 +1030,49 @@ async function connectToServer(port) {
     };
 
     state.socket.onclose = () => {
+      const hadJoin = state.joinAcknowledged;
+      const userStop = state.userDisconnectRequested;
       state.connected = false;
       state.socket = null;
+      state.joinAcknowledged = false;
+      setConnectingVisuals(false);
+
+      if (userStop) {
+        state.userDisconnectRequested = false;
+        updateConnectionUI('disconnected');
+        return;
+      }
+      if (!hadJoin) {
+        const detail = state.lastWsErrorDetail ||
+          ('No relay on ws://localhost:' + state.serverPort + ' — run `bun socket` in cursor-talk-to-figma-mcp');
+        state.lastWsErrorDetail = null;
+        updateConnectionUI('error', null, detail);
+        return;
+      }
       updateConnectionUI('disconnected');
     };
 
-    state.socket.onerror = (error) => {
-      console.error('WebSocket error:', error);
-      state.connected = false;
-      state.socket = null;
-      updateConnectionUI('error');
+    state.socket.onerror = () => {
+      state.lastWsErrorDetail = 'WebSocket error — is `bun socket` running on port ' + state.serverPort + '?';
     };
   } catch (error) {
     console.error('Connection error:', error);
-    updateConnectionUI('error');
+    setConnectingVisuals(false);
+    updateConnectionUI('error', null, error.message || 'Could not start WebSocket');
   }
 }
 
 function disconnectFromServer() {
   if (state.socket) {
-    state.socket.close();
+    state.userDisconnectRequested = true;
+    state.lastWsErrorDetail = null;
+    try {
+      state.socket.close();
+    } catch (e) {}
     state.socket = null;
     state.connected = false;
+    state.joinAcknowledged = false;
+    setConnectingVisuals(false);
     updateConnectionUI('disconnected');
   }
 }
@@ -1058,9 +1148,18 @@ function handleConnect() {
   } else {
     const u = (LANGS[currentLang] || LANGS.en).ui;
     setStatus('connecting', u.connecting);
-    document.getElementById('connectBtn').disabled = true;
-    document.getElementById('connectBtn').textContent = u.connectingBtn;
-    document.getElementById('clientIdLabel').textContent = 'Connecting...';
+    const btn = document.getElementById('connectBtn');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = u.connectingBtn;
+      btn.classList.add('is-busy');
+    }
+    setConnectingVisuals(true);
+    const foot = document.getElementById('clientIdLabel');
+    if (foot) {
+      foot.textContent = 'Opening WebSocket…';
+      foot.classList.remove('error', 'connected');
+    }
     const port = parseInt(document.getElementById('wsUrl').value.replace(/\D/g,'')) || 3055;
     connectToServer(port);
   }
@@ -1078,13 +1177,19 @@ function handleJoinChannel() {
   updateConnectionUI('connected', channel);
 }
 
-function updateConnectionUI(status, channelName) {
+function updateConnectionUI(status, channelName, errorDetail) {
   const u             = (LANGS[currentLang] || LANGS.en).ui;
   const connectBtn    = document.getElementById('connectBtn');
   const disconnectBtn = document.getElementById('disconnectBtn');
   const channelRow    = document.getElementById('channelRow');
   const clientLabel   = document.getElementById('clientIdLabel');
   const channelInput  = document.getElementById('channelInput');
+
+  setConnectingVisuals(false);
+  if (connectBtn) {
+    connectBtn.classList.remove('is-busy');
+    connectBtn.disabled = false;
+  }
 
   if (status === 'connected') {
     setStatus('connected', u.live);
@@ -1096,11 +1201,11 @@ function updateConnectionUI(status, channelName) {
       clientLabel.textContent = 'ch: ' + channelName;
     }
     clientLabel.classList.add('connected');
+    clientLabel.classList.remove('error');
     channelRow.style.opacity       = '1';
     channelRow.style.pointerEvents = 'auto';
   } else {
     connectBtn.style.display    = '';
-    connectBtn.disabled         = false;
     connectBtn.textContent      = u.connectBtn;
     disconnectBtn.style.display = 'none';
     clientLabel.classList.remove('connected');
@@ -1109,10 +1214,15 @@ function updateConnectionUI(status, channelName) {
 
     if (status === 'error') {
       setStatus('error', u.error);
-      clientLabel.textContent = u.error;
+      clientLabel.textContent = errorDetail || u.error;
+      clientLabel.classList.add('error');
+      parent.postMessage({
+        pluginMessage: { type: 'notify', message: 'Figma plugin: ' + (errorDetail || u.error) },
+      }, '*');
     } else {
       setStatus('disconnected', u.offline);
       clientLabel.textContent = u.notConnected;
+      clientLabel.classList.remove('error');
     }
   }
 }
@@ -1161,18 +1271,53 @@ document.addEventListener('keydown', (e) => {
 // ════════════════════════════════════════════════════════════════
 //  Boot sequence
 // ════════════════════════════════════════════════════════════════
-buildLangSelector();
-setLang(currentLang);                                   // renders chips & UI strings
 
-// Figma plugin iframe CSP blocks inline onclick/onchange — use listeners (same as original plugin)
-document.getElementById('langSelect').addEventListener('change', function () {
-  handleLangChange(this.value);
-});
-document.getElementById('connectBtn').addEventListener('click', handleConnect);
-document.getElementById('disconnectBtn').addEventListener('click', handleDisconnect);
-document.getElementById('joinBtn').addEventListener('click', handleJoinChannel);
-document.getElementById('t-clearBtn').addEventListener('click', clearPrompt);
-document.getElementById('runSkillBtn').addEventListener('click', runSkill);
+// Event delegation: clicks on child nodes (e.g. text inside the button) still hit the right handler.
+// Also runs even if setLang throws later, so Connect always works.
+(function wireEvents() {
+  var root = document.querySelector('.app');
+  if (!root) return;
+  root.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    if (!btn || !root.contains(btn)) return;
+    var id = btn.id;
+    if (id === 'connectBtn') {
+      ev.preventDefault();
+      handleConnect();
+    } else if (id === 'disconnectBtn') {
+      ev.preventDefault();
+      handleDisconnect();
+    } else if (id === 'joinBtn') {
+      ev.preventDefault();
+      handleJoinChannel();
+    } else if (id === 't-clearBtn') {
+      ev.preventDefault();
+      clearPrompt();
+    } else if (id === 'runSkillBtn') {
+      ev.preventDefault();
+      runSkill();
+    }
+  });
+  var langSel = document.getElementById('langSelect');
+  if (langSel) {
+    function onLangInput() {
+      var v = langSel.value;
+      if (v === currentLang) return;
+      handleLangChange(v);
+    }
+    langSel.addEventListener('change', onLangInput);
+    langSel.addEventListener('input', onLangInput);
+  }
+})();
+
+try {
+  buildLangSelector();
+  setLang(currentLang);
+} catch (err) {
+  console.error('[Cursor_Talk_to_Figma_nextgen] UI init failed:', err);
+  var foot = document.getElementById('clientIdLabel');
+  if (foot) foot.textContent = 'UI error — open console (Plugins → Development → Open console)';
+}
 
 parent.postMessage({ pluginMessage: { type: 'ready' } }, '*');  // triggers code.ts locale reply
 </script>

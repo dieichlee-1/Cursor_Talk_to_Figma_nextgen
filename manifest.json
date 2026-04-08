@@ -4,12 +4,22 @@
   "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",
-  "editorType": ["figma", "figjam"],
-  "permissions": [],
+  "editorType": [
+    "figma",
+    "figjam"
+  ],
+  "permissions": [
+    "currentuser"
+  ],
   "documentAccess": "dynamic-page",
   "networkAccess": {
-    "allowedDomains": ["ws://localhost:3055"],
-    "reasoning": "Connects to the local WebSocket relay server for AI agent communication between Cursor and Figma.",
-    "devAllowedDomains": ["http://localhost:3055", "ws://localhost:3055"]
+    "allowedDomains": [
+      "ws://localhost:3055"
+    ],
+    "reasoning": "WebSocket to local relay (cursor-talk-to-figma-mcp / bun socket) for AI agent ↔ Figma.",
+    "devAllowedDomains": [
+      "http://localhost:3055",
+      "ws://localhost:3055"
+    ]
   }
 }
